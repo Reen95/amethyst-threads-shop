@@ -42,15 +42,15 @@ const Footer = () => {
           <div className="text-center md:text-right">
             <h4 className="font-semibold text-foreground mb-4">Connect With Us</h4>
             <div className="flex flex-col gap-4">
-              {/* WhatsApp */}
+              {/* WhatsApp Business */}
               <a
-                href="https://wa.me/254705818258"
+                href="https://api.whatsapp.com/send?phone=254705818258"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center md:justify-end gap-3 text-muted-foreground hover:text-primary transition-colors group"
               >
                 <Phone className="w-5 h-5" />
-                <span>0705 818 258</span>
+                <span>0705 818 258 (WhatsApp Business)</span>
               </a>
 
               {/* Instagram */}
@@ -81,11 +81,11 @@ const Footer = () => {
             {/* Social Icons */}
             <div className="flex justify-center md:justify-end gap-3 mt-6">
               <a
-                href="https://wa.me/254705818258"
+                href="https://api.whatsapp.com/send?phone=254705818258"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-10 h-10 bg-primary/10 hover:bg-primary hover:text-primary-foreground text-primary rounded-full flex items-center justify-center transition-all duration-300"
-                aria-label="WhatsApp"
+                aria-label="WhatsApp Business"
               >
                 <Phone className="w-5 h-5" />
               </a>
