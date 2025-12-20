@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Plus, Edit2, Trash2, Save, X, Settings } from 'lucide-react';
+import { useState, useRef } from 'react';
+import { Plus, Edit2, Trash2, Save, X, Settings, Upload, Image as ImageIcon } from 'lucide-react';
 import { useProducts } from '@/context/ProductContext';
 import { Product } from '@/context/CartContext';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,7 @@ const ProductManager = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [showDelivery, setShowDelivery] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [formData, setFormData] = useState({
     name: '',
     price: '',
@@ -26,6 +27,23 @@ const ProductManager = () => {
   const resetForm = () => {
     setFormData({ name: '', price: '', image: '', description: '', category: 'Tops' });
     setEditingProduct(null);
+  };
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please select an image file');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      setFormData({ ...formData, image: reader.result as string });
+      toast.success('Image uploaded!');
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -134,12 +152,51 @@ const ProductManager = () => {
                         onChange={e => setFormData({ ...formData, price: e.target.value })}
                         className="bg-card"
                       />
-                      <Input
-                        placeholder="Image URL"
-                        value={formData.image}
-                        onChange={e => setFormData({ ...formData, image: e.target.value })}
-                        className="bg-card"
-                      />
+                      
+                      {/* Image Upload */}
+                      <div className="sm:col-span-2">
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept="image/*"
+                          onChange={handleImageUpload}
+                          className="hidden"
+                        />
+                        <div className="flex gap-3 items-center">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => fileInputRef.current?.click()}
+                            className="flex items-center gap-2"
+                          >
+                            <Upload className="w-4 h-4" />
+                            Upload Image
+                          </Button>
+                          {formData.image && (
+                            <div className="flex items-center gap-2">
+                              <img 
+                                src={formData.image} 
+                                alt="Preview" 
+                                className="w-12 h-12 object-cover rounded-lg border border-border"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setFormData({ ...formData, image: '' })}
+                                className="p-1 hover:bg-destructive/10 rounded text-destructive"
+                              >
+                                <X className="w-4 h-4" />
+                              </button>
+                            </div>
+                          )}
+                          {!formData.image && (
+                            <span className="text-sm text-muted-foreground flex items-center gap-1">
+                              <ImageIcon className="w-4 h-4" />
+                              No image selected
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
                       <select
                         value={formData.category}
                         onChange={e => setFormData({ ...formData, category: e.target.value })}

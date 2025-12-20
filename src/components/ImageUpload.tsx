@@ -106,7 +106,7 @@ const ImageUpload = () => {
               {/* Send to WhatsApp */}
               <div className="mt-6 text-center">
                 <a
-                  href={`https://api.whatsapp.com/send?phone=254705818258&text=${encodeURIComponent(
+                  href={`https://wa.me/254705818258?text=${encodeURIComponent(
                     `Hi! I have uploaded ${images.length} inspiration image(s) for a custom crochet order. Can we discuss the design?`
                   )}`}
                   target="_blank"
