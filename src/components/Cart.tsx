@@ -16,8 +16,8 @@ const Cart = ({ isOpen, onClose }: CartProps) => {
       .join('\n');
     const total = `\n\nTotal: KSH ${totalPrice.toLocaleString()}`;
     const whatsappMessage = encodeURIComponent(`Hi! I'd like to order:\n\n${message}${total}`);
-    // WhatsApp Business link
-    window.open(`https://api.whatsapp.com/send?phone=254705818258&text=${whatsappMessage}`, '_blank');
+    // WhatsApp Business link - using wa.me for better compatibility
+    window.open(`https://wa.me/254705818258?text=${whatsappMessage}`, '_blank');
   };
 
   return (
