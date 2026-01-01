@@ -20,11 +20,18 @@ const ProductCard = ({ product }: ProductCardProps) => {
     <div className="group card-product p-4 animate-scale-in">
       {/* Image Container */}
       <div className="relative overflow-hidden rounded-xl mb-4">
-        <img
-          src={product.image}
-          alt={product.name}
-          className="w-full aspect-square object-cover transition-transform duration-500 group-hover:scale-110"
-        />
+        {product.image ? (
+          <img
+            src={product.image}
+            alt={product.name}
+            loading="lazy"
+            className="w-full aspect-square object-cover transition-transform duration-500 group-hover:scale-110"
+          />
+        ) : (
+          <div className="w-full aspect-square bg-muted flex items-center justify-center text-sm text-muted-foreground">
+            No photo yet
+          </div>
+        )}
         
         {/* Overlay Actions */}
         <div className="absolute inset-0 bg-foreground/0 group-hover:bg-foreground/10 transition-colors duration-300 flex items-end justify-center pb-4">
