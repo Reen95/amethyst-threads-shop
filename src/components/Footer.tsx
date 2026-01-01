@@ -55,13 +55,13 @@ const Footer = () => {
 
               {/* Instagram */}
               <a
-                href="https://instagram.com/reens-crochet-closet"
+                href="https://instagram.com/reens_crochet_closet"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center md:justify-end gap-3 text-muted-foreground hover:text-primary transition-colors"
               >
                 <Instagram className="w-5 h-5" />
-                <span>@reens-crochet-closet</span>
+                <span>@reens_crochet_closet</span>
               </a>
 
               {/* TikTok */}
@@ -90,7 +90,7 @@ const Footer = () => {
                 <Phone className="w-5 h-5" />
               </a>
               <a
-                href="https://instagram.com/reens-crochet-closet"
+                href="https://instagram.com/reens_crochet_closet"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-10 h-10 bg-primary/10 hover:bg-primary hover:text-primary-foreground text-primary rounded-full flex items-center justify-center transition-all duration-300"
