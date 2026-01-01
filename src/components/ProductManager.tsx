@@ -40,10 +40,13 @@ const ProductManager = () => {
 
     const reader = new FileReader();
     reader.onload = () => {
-      setFormData({ ...formData, image: reader.result as string });
+      setFormData(prev => ({ ...prev, image: reader.result as string }));
       toast.success('Image uploaded!');
     };
     reader.readAsDataURL(file);
+
+    // allow re-selecting the same file
+    e.target.value = '';
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -181,7 +184,7 @@ const ProductManager = () => {
                               />
                               <button
                                 type="button"
-                                onClick={() => setFormData({ ...formData, image: '' })}
+                                onClick={() => setFormData(prev => ({ ...prev, image: '' }))}
                                 className="p-1 hover:bg-destructive/10 rounded text-destructive"
                               >
                                 <X className="w-4 h-4" />
@@ -231,7 +234,13 @@ const ProductManager = () => {
                     <h3 className="font-semibold text-foreground">Current Products ({products.length})</h3>
                     {products.map(product => (
                       <div key={product.id} className="flex items-center gap-4 p-3 bg-secondary/30 rounded-xl">
-                        <img src={product.image} alt={product.name} className="w-16 h-16 object-cover rounded-lg" />
+                        {product.image ? (
+                          <img src={product.image} alt={product.name} className="w-16 h-16 object-cover rounded-lg" />
+                        ) : (
+                          <div className="w-16 h-16 rounded-lg bg-muted flex items-center justify-center text-xs text-muted-foreground">
+                            No photo
+                          </div>
+                        )}
                         <div className="flex-1 min-w-0">
                           <h4 className="font-medium text-foreground truncate">{product.name}</h4>
                           <p className="text-primary font-semibold">KSH {product.price.toLocaleString()}</p>
