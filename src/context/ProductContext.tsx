@@ -1,56 +1,7 @@
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { Product } from './CartContext';
 
-const defaultProducts: Product[] = [
-  {
-    id: '1',
-    name: 'Lavender Dream Top',
-    price: 2500,
-    image: 'https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=500&h=500&fit=crop',
-    description: 'A beautiful handmade lavender crochet top perfect for summer vibes.',
-    category: 'Tops',
-  },
-  {
-    id: '2',
-    name: 'Bohemian Maxi Dress',
-    price: 4500,
-    image: 'https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?w=500&h=500&fit=crop',
-    description: 'Elegant crochet maxi dress with intricate patterns.',
-    category: 'Dresses',
-  },
-  {
-    id: '3',
-    name: 'Crochet Bucket Hat',
-    price: 800,
-    image: 'https://images.unsplash.com/photo-1521369909029-2afed882baee?w=500&h=500&fit=crop',
-    description: 'Trendy handmade bucket hat for any occasion.',
-    category: 'Accessories',
-  },
-  {
-    id: '4',
-    name: 'Boho Shoulder Bag',
-    price: 1500,
-    image: 'https://images.unsplash.com/photo-1590874103328-eac38a683ce7?w=500&h=500&fit=crop',
-    description: 'Stylish crochet shoulder bag with beautiful patterns.',
-    category: 'Bags',
-  },
-  {
-    id: '5',
-    name: 'Summer Crop Top',
-    price: 1800,
-    image: 'https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=500&h=500&fit=crop',
-    description: 'Cute and comfy crochet crop top for beach days.',
-    category: 'Tops',
-  },
-  {
-    id: '6',
-    name: 'Festival Mini Dress',
-    price: 3500,
-    image: 'https://images.unsplash.com/photo-1496747611176-843222e1e57c?w=500&h=500&fit=crop',
-    description: 'Perfect crochet mini dress for festivals and parties.',
-    category: 'Dresses',
-  },
-];
+const defaultProducts: Product[] = [];
 
 interface DeliveryInfo {
   areas: string;
