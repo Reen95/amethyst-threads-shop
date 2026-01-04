@@ -1,17 +1,64 @@
-import { Camera } from 'lucide-react';
+import { Camera, Upload } from 'lucide-react';
+import { useSite } from '@/context/SiteContext';
+import { useRef } from 'react';
+import { toast } from 'sonner';
 
 const About = () => {
+  const { aboutPhoto, setAboutPhoto } = useSite();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setAboutPhoto(reader.result as string);
+        toast.success('About photo updated!');
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   return (
     <section id="about" className="py-16 md:py-24">
       <div className="container mx-auto px-4">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
-          {/* Image Placeholder */}
+          {/* Image */}
           <div className="relative order-2 lg:order-1">
             <div className="relative max-w-md mx-auto">
-              <div className="w-full rounded-3xl shadow-card aspect-square bg-gradient-to-br from-primary/20 to-accent/20 flex flex-col items-center justify-center border-2 border-dashed border-primary/30">
-                <Camera className="w-16 h-16 text-primary/50 mb-4" />
-                <p className="text-primary/70 font-medium text-center px-4">Add your about photo</p>
-              </div>
+              {aboutPhoto ? (
+                <div className="relative group">
+                  <img
+                    src={aboutPhoto}
+                    alt="About Reen's Crochet"
+                    className="w-full rounded-3xl shadow-card aspect-square object-cover"
+                  />
+                  <button
+                    onClick={() => fileInputRef.current?.click()}
+                    className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-3xl flex items-center justify-center"
+                  >
+                    <div className="text-white text-center">
+                      <Upload className="w-8 h-8 mx-auto mb-2" />
+                      <span>Change Photo</span>
+                    </div>
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-full rounded-3xl shadow-card aspect-square bg-gradient-to-br from-primary/20 to-accent/20 flex flex-col items-center justify-center border-2 border-dashed border-primary/30 hover:border-primary/50 transition-colors cursor-pointer"
+                >
+                  <Camera className="w-16 h-16 text-primary/50 mb-4" />
+                  <p className="text-primary/70 font-medium text-center px-4">Click to add your about photo</p>
+                </button>
+              )}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoUpload}
+                className="hidden"
+              />
               <div className="absolute -bottom-6 -right-6 bg-card p-6 rounded-2xl shadow-hover">
                 <p className="font-display text-4xl font-bold text-primary">5+</p>
                 <p className="text-muted-foreground text-sm">Years of Crafting</p>
