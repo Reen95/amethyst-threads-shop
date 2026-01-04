@@ -1,5 +1,4 @@
-import heroModel1 from '@/assets/hero-model-1.jpg';
-import heroModel2 from '@/assets/hero-model-2.jpg';
+import { Camera } from 'lucide-react';
 
 const Hero = () => {
   return (
@@ -35,28 +34,26 @@ const Hero = () => {
             </div>
           </div>
 
-          {/* Images */}
+          {/* Placeholder for Your Photos */}
           <div className="relative flex justify-center items-center">
             <div className="relative w-full max-w-lg">
-              {/* Main Image */}
+              {/* Main Placeholder */}
               <div className="relative z-10 animate-fade-in" style={{ animationDelay: '0.2s' }}>
-                <img
-                  src={heroModel1}
-                  alt="Model wearing lavender crochet top"
-                  className="w-full rounded-3xl shadow-card object-cover aspect-[4/3]"
-                />
+                <div className="w-full rounded-3xl shadow-card aspect-[4/3] bg-gradient-to-br from-primary/20 to-accent/20 flex flex-col items-center justify-center border-2 border-dashed border-primary/30">
+                  <Camera className="w-16 h-16 text-primary/50 mb-4" />
+                  <p className="text-primary/70 font-medium text-center px-4">Add your hero image via Product Manager</p>
+                </div>
               </div>
               
-              {/* Secondary Image */}
+              {/* Secondary Placeholder */}
               <div 
                 className="absolute -bottom-8 -right-4 md:-right-12 w-40 md:w-52 z-20 animate-fade-in" 
                 style={{ animationDelay: '0.4s' }}
               >
-                <img
-                  src={heroModel2}
-                  alt="Model wearing cream crochet dress"
-                  className="w-full rounded-2xl shadow-hover object-cover aspect-[3/4] border-4 border-card"
-                />
+                <div className="w-full rounded-2xl shadow-hover aspect-[3/4] border-4 border-card bg-gradient-to-br from-accent/20 to-primary/20 flex flex-col items-center justify-center">
+                  <Camera className="w-8 h-8 text-primary/50 mb-2" />
+                  <p className="text-primary/70 text-xs text-center px-2">Your photo</p>
+                </div>
               </div>
 
               {/* Decorative Elements */}
