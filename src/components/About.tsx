@@ -1,18 +1,17 @@
-import heroModel2 from '@/assets/hero-model-2.jpg';
+import { Camera } from 'lucide-react';
 
 const About = () => {
   return (
     <section id="about" className="py-16 md:py-24">
       <div className="container mx-auto px-4">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
-          {/* Image */}
+          {/* Image Placeholder */}
           <div className="relative order-2 lg:order-1">
             <div className="relative max-w-md mx-auto">
-              <img
-                src={heroModel2}
-                alt="About Reen's Crochet"
-                className="w-full rounded-3xl shadow-card"
-              />
+              <div className="w-full rounded-3xl shadow-card aspect-square bg-gradient-to-br from-primary/20 to-accent/20 flex flex-col items-center justify-center border-2 border-dashed border-primary/30">
+                <Camera className="w-16 h-16 text-primary/50 mb-4" />
+                <p className="text-primary/70 font-medium text-center px-4">Add your about photo</p>
+              </div>
               <div className="absolute -bottom-6 -right-6 bg-card p-6 rounded-2xl shadow-hover">
                 <p className="font-display text-4xl font-bold text-primary">5+</p>
                 <p className="text-muted-foreground text-sm">Years of Crafting</p>
