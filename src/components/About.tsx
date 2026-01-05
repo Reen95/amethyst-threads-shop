@@ -24,7 +24,7 @@ const About = () => {
       <div className="container mx-auto px-4">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           {/* Image */}
-          <div className="relative order-2 lg:order-1">
+          <div className="relative order-2 lg:order-1 animate-fade-in">
             <div className="relative max-w-md mx-auto">
               {aboutPhoto ? (
                 <div className="relative group">
@@ -59,7 +59,7 @@ const About = () => {
                 onChange={handlePhotoUpload}
                 className="hidden"
               />
-              <div className="absolute -bottom-6 -right-6 bg-card p-6 rounded-2xl shadow-hover">
+              <div className="absolute -bottom-6 -right-6 bg-card p-6 rounded-2xl shadow-hover animate-fade-in" style={{ animationDelay: '0.2s' }}>
                 <p className="font-display text-4xl font-bold text-primary">5+</p>
                 <p className="text-muted-foreground text-sm">Years of Crafting</p>
               </div>
@@ -67,7 +67,7 @@ const About = () => {
           </div>
 
           {/* Content */}
-          <div className="order-1 lg:order-2 text-center lg:text-left">
+          <div className="order-1 lg:order-2 text-center lg:text-left animate-fade-in" style={{ animationDelay: '0.1s' }}>
             <span className="inline-block px-4 py-2 bg-primary/10 text-primary rounded-full text-sm font-medium mb-6">
               Our Story
             </span>
@@ -83,7 +83,7 @@ const About = () => {
 
             {/* Features */}
             <div className="grid sm:grid-cols-2 gap-4">
-              <div className="flex items-start gap-3 text-left">
+              <div className="flex items-start gap-3 text-left hover-scale">
                 <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
                   <span className="text-primary">✨</span>
                 </div>
@@ -92,7 +92,7 @@ const About = () => {
                   <p className="text-muted-foreground text-sm">Each piece crafted by hand</p>
                 </div>
               </div>
-              <div className="flex items-start gap-3 text-left">
+              <div className="flex items-start gap-3 text-left hover-scale">
                 <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
                   <span className="text-primary">🧶</span>
                 </div>
@@ -101,7 +101,7 @@ const About = () => {
                   <p className="text-muted-foreground text-sm">Premium materials only</p>
                 </div>
               </div>
-              <div className="flex items-start gap-3 text-left">
+              <div className="flex items-start gap-3 text-left hover-scale">
                 <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
                   <span className="text-primary">💜</span>
                 </div>
@@ -110,7 +110,7 @@ const About = () => {
                   <p className="text-muted-foreground text-sm">Made to your preferences</p>
                 </div>
               </div>
-              <div className="flex items-start gap-3 text-left">
+              <div className="flex items-start gap-3 text-left hover-scale">
                 <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
                   <span className="text-primary">🚚</span>
                 </div>
