@@ -11,7 +11,7 @@ const Testimonials = () => {
   return (
     <section id="testimonials" className="py-16 md:py-24">
       <div className="container mx-auto px-4">
-        <div className="text-center mb-12 animate-fade-in">
+        <div className="text-center mb-12">
           <span className="inline-block px-4 py-2 bg-primary/10 text-primary rounded-full text-sm font-medium mb-4">
             Testimonials
           </span>
@@ -21,11 +21,10 @@ const Testimonials = () => {
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {testimonials.map((testimonial, index) => (
+          {testimonials.map((testimonial) => (
             <div
               key={testimonial.id}
-              className="bg-card rounded-2xl shadow-card p-6 relative animate-fade-in hover-scale"
-              style={{ animationDelay: `${index * 0.1}s` }}
+              className="bg-card rounded-2xl shadow-card p-6 relative"
             >
               <Quote className="w-10 h-10 text-primary/20 absolute top-4 right-4" />
               
