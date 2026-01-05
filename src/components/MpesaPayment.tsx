@@ -72,10 +72,10 @@ const MpesaPayment = () => {
             </div>
 
             <a
-              href={`https://wa.me/254${mpesaNumber.slice(1)}?text=Hi! I just made an M-Pesa payment for my order.`}
+              href={`https://api.whatsapp.com/send?phone=254${mpesaNumber.slice(1)}&text=${encodeURIComponent("Hi! I just made an M-Pesa payment for my order.")}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-6 inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-full font-medium transition-colors"
+              className="mt-6 inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-full font-medium transition-colors hover:scale-105 transition-transform"
             >
               <Phone className="w-4 h-4" />
               Confirm on WhatsApp
