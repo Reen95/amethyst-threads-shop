@@ -44,7 +44,7 @@ const Footer = () => {
             <div className="flex flex-col gap-4">
               {/* WhatsApp Business */}
               <a
-                href="https://wa.me/254705818258"
+                href="https://api.whatsapp.com/send?phone=254705818258&text=Hi!%20I'm%20interested%20in%20your%20crochet%20products."
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center md:justify-end gap-3 text-muted-foreground hover:text-primary transition-colors group"
@@ -81,7 +81,7 @@ const Footer = () => {
             {/* Social Icons */}
             <div className="flex justify-center md:justify-end gap-3 mt-6">
               <a
-                href="https://wa.me/254705818258"
+                href="https://api.whatsapp.com/send?phone=254705818258&text=Hi!%20I'm%20interested%20in%20your%20crochet%20products."
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-10 h-10 bg-primary/10 hover:bg-primary hover:text-primary-foreground text-primary rounded-full flex items-center justify-center transition-all duration-300"
