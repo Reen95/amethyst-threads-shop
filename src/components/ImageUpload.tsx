@@ -34,11 +34,17 @@ const ImageUpload = () => {
     <section id="upload" className="py-16 md:py-24 bg-secondary/30">
       <div className="container mx-auto px-4">
         <div className="text-center mb-12">
+          <span className="inline-block px-4 py-1 bg-accent/10 text-accent rounded-full text-sm font-medium mb-4 animate-fade-in">
+            ✨ Custom Orders Welcome
+          </span>
           <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-4">
-            Share Your Creation
+            Share Your Dream Design
           </h2>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-            Have a custom design in mind? Upload your inspiration images and we'll bring your vision to life!
+          <p className="text-muted-foreground text-lg max-w-2xl mx-auto mb-2">
+            Want something unique? Upload photos of crochet designs you love, Pinterest inspiration, or your own sketches. We'll handcraft your vision into reality!
+          </p>
+          <p className="text-sm text-muted-foreground max-w-xl mx-auto">
+            💡 <strong>How it works:</strong> Upload your inspiration images → We'll review them → Chat on WhatsApp to discuss details → Get a custom quote → Your unique piece is crafted!
           </p>
         </div>
 

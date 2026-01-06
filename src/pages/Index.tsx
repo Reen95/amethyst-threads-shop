@@ -7,6 +7,9 @@ import About from '@/components/About';
 import MpesaPayment from '@/components/MpesaPayment';
 import Testimonials from '@/components/Testimonials';
 import CustomerReviews from '@/components/CustomerReviews';
+import ImageUpload from '@/components/ImageUpload';
+import FAQ from '@/components/FAQ';
+import Newsletter from '@/components/Newsletter';
 import Footer from '@/components/Footer';
 import ProductManager from '@/components/ProductManager';
 import TestimonialsManager from '@/components/TestimonialsManager';
@@ -22,10 +25,13 @@ const Index = () => {
       <main>
         <Hero />
         <ProductGrid />
+        <ImageUpload />
         <MpesaPayment />
         <DeliveryInfo />
         <Testimonials />
         <CustomerReviews />
+        <FAQ />
+        <Newsletter />
         <About />
       </main>
       <Footer />
