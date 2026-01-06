@@ -61,7 +61,7 @@ const Hero = () => {
                 Shop Collection
               </a>
               <a
-                href="https://api.whatsapp.com/send?phone=254705818258&text=Hi!%20I'm%20interested%20in%20a%20custom%20crochet%20order."
+                href={`https://wa.me/254705818258?text=${encodeURIComponent("Hi! I'm interested in a custom crochet order.")}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center px-8 py-4 bg-secondary text-secondary-foreground font-semibold rounded-xl hover:bg-secondary/80 transition-all duration-300 hover:scale-105"
