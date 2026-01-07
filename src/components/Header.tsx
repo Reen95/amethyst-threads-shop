@@ -2,6 +2,7 @@ import { ShoppingCart, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { useCart } from '@/context/CartContext';
 import Cart from './Cart';
+import ThemeToggle from './ThemeToggle';
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -34,8 +35,10 @@ const Header = () => {
               </a>
             </nav>
 
-            {/* Cart & Mobile Menu */}
-            <div className="flex items-center gap-4">
+            {/* Theme Toggle, Cart & Mobile Menu */}
+            <div className="flex items-center gap-2">
+              <ThemeToggle />
+              
               <button
                 onClick={() => setIsCartOpen(true)}
                 className="relative p-2 hover:bg-secondary rounded-full transition-colors"

@@ -6,52 +6,52 @@
 
 @layer base {
   :root {
-    --background: 270 40% 88%;
+    --background: 270 35% 75%;
     --foreground: 0 0% 5%;
 
-    --card: 270 35% 92%;
+    --card: 270 30% 82%;
     --card-foreground: 0 0% 5%;
 
-    --popover: 270 35% 92%;
+    --popover: 270 30% 82%;
     --popover-foreground: 0 0% 5%;
 
-    --primary: 270 50% 55%;
+    --primary: 270 55% 45%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 270 30% 82%;
+    --secondary: 270 25% 72%;
     --secondary-foreground: 0 0% 5%;
 
-    --muted: 270 25% 85%;
-    --muted-foreground: 0 0% 25%;
+    --muted: 270 20% 75%;
+    --muted-foreground: 0 0% 20%;
 
-    --accent: 330 60% 70%;
-    --accent-foreground: 0 0% 5%;
+    --accent: 330 55% 55%;
+    --accent-foreground: 0 0% 100%;
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 270 30% 75%;
-    --input: 270 30% 75%;
-    --ring: 270 50% 55%;
+    --border: 270 25% 65%;
+    --input: 270 25% 70%;
+    --ring: 270 55% 45%;
 
     --radius: 0.75rem;
 
     /* Custom tokens */
-    --lavender: 270 45% 78%;
-    --lavender-dark: 270 40% 65%;
-    --lavender-light: 270 50% 88%;
-    --soft-pink: 330 50% 90%;
-    --cream: 40 30% 96%;
+    --lavender: 270 40% 68%;
+    --lavender-dark: 270 35% 55%;
+    --lavender-light: 270 45% 78%;
+    --soft-pink: 330 45% 80%;
+    --cream: 40 25% 90%;
 
     /* Gradients */
-    --gradient-lavender: linear-gradient(135deg, hsl(270 50% 85%) 0%, hsl(270 45% 80%) 50%, hsl(330 35% 85%) 100%);
-    --gradient-hero: linear-gradient(180deg, hsl(270 45% 82%) 0%, hsl(270 40% 88%) 100%);
-    --gradient-card: linear-gradient(145deg, hsl(270 30% 95%) 0%, hsl(270 35% 90%) 100%);
+    --gradient-lavender: linear-gradient(135deg, hsl(270 40% 72%) 0%, hsl(270 38% 68%) 50%, hsl(330 30% 75%) 100%);
+    --gradient-hero: linear-gradient(180deg, hsl(270 38% 70%) 0%, hsl(270 35% 78%) 100%);
+    --gradient-card: linear-gradient(145deg, hsl(270 28% 85%) 0%, hsl(270 30% 80%) 100%);
 
     /* Shadows */
-    --shadow-soft: 0 4px 20px -4px hsl(270 50% 60% / 0.15);
-    --shadow-card: 0 8px 30px -8px hsl(270 50% 40% / 0.12);
-    --shadow-hover: 0 12px 40px -10px hsl(270 50% 50% / 0.2);
+    --shadow-soft: 0 4px 20px -4px hsl(270 50% 40% / 0.2);
+    --shadow-card: 0 8px 30px -8px hsl(270 50% 30% / 0.18);
+    --shadow-hover: 0 12px 40px -10px hsl(270 50% 35% / 0.25);
 
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
