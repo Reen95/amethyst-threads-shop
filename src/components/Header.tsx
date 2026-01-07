@@ -26,6 +26,9 @@ const Header = () => {
               <a href="#about" className="text-foreground hover:text-primary transition-colors font-medium">
                 About
               </a>
+              <a href="#payment" className="text-foreground hover:text-primary transition-colors font-medium">
+                Payment
+              </a>
               <a href="#contact" className="text-foreground hover:text-primary transition-colors font-medium">
                 Contact
               </a>
@@ -76,6 +79,13 @@ const Header = () => {
                 onClick={() => setIsMenuOpen(false)}
               >
                 About
+              </a>
+              <a
+                href="#payment"
+                className="text-foreground hover:text-primary transition-colors font-medium py-2"
+                onClick={() => setIsMenuOpen(false)}
+              >
+                Payment
               </a>
               <a
                 href="#contact"
