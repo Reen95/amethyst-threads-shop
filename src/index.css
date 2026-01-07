@@ -6,23 +6,23 @@
 
 @layer base {
   :root {
-    --background: 270 50% 95%;
+    --background: 270 40% 88%;
     --foreground: 0 0% 5%;
 
-    --card: 270 40% 98%;
+    --card: 270 35% 92%;
     --card-foreground: 0 0% 5%;
 
-    --popover: 270 40% 98%;
+    --popover: 270 35% 92%;
     --popover-foreground: 0 0% 5%;
 
-    --primary: 270 50% 60%;
+    --primary: 270 50% 55%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 270 30% 90%;
+    --secondary: 270 30% 82%;
     --secondary-foreground: 0 0% 5%;
 
-    --muted: 270 20% 92%;
-    --muted-foreground: 0 0% 30%;
+    --muted: 270 25% 85%;
+    --muted-foreground: 0 0% 25%;
 
     --accent: 330 60% 70%;
     --accent-foreground: 0 0% 5%;
@@ -30,23 +30,23 @@
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 270 30% 85%;
-    --input: 270 30% 85%;
-    --ring: 270 50% 60%;
+    --border: 270 30% 75%;
+    --input: 270 30% 75%;
+    --ring: 270 50% 55%;
 
     --radius: 0.75rem;
 
     /* Custom tokens */
-    --lavender: 270 50% 85%;
-    --lavender-dark: 270 40% 70%;
-    --lavender-light: 270 60% 95%;
+    --lavender: 270 45% 78%;
+    --lavender-dark: 270 40% 65%;
+    --lavender-light: 270 50% 88%;
     --soft-pink: 330 50% 90%;
     --cream: 40 30% 96%;
 
     /* Gradients */
-    --gradient-lavender: linear-gradient(135deg, hsl(270 60% 92%) 0%, hsl(270 50% 88%) 50%, hsl(330 40% 92%) 100%);
-    --gradient-hero: linear-gradient(180deg, hsl(270 50% 90%) 0%, hsl(270 40% 95%) 100%);
-    --gradient-card: linear-gradient(145deg, hsl(0 0% 100%) 0%, hsl(270 40% 98%) 100%);
+    --gradient-lavender: linear-gradient(135deg, hsl(270 50% 85%) 0%, hsl(270 45% 80%) 50%, hsl(330 35% 85%) 100%);
+    --gradient-hero: linear-gradient(180deg, hsl(270 45% 82%) 0%, hsl(270 40% 88%) 100%);
+    --gradient-card: linear-gradient(145deg, hsl(270 30% 95%) 0%, hsl(270 35% 90%) 100%);
 
     /* Shadows */
     --shadow-soft: 0 4px 20px -4px hsl(270 50% 60% / 0.15);

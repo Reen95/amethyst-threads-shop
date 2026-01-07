@@ -2,7 +2,7 @@ import { useState } from 'react';
 import ProductCard from './ProductCard';
 import { useProducts } from '@/context/ProductContext';
 
-const categories = ['All', 'Tops', 'Dresses', 'Accessories', 'Bags'];
+const categories = ['All', 'Tops', 'Dresses', 'Sweaters', 'Shorts', 'Shirts', 'Hats', 'Accessories', 'Bags'];
 
 const ProductGrid = () => {
   const { products } = useProducts();
