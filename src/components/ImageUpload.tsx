@@ -24,9 +24,9 @@ const ImageUpload = () => {
     setImages(prev => prev.filter((_, i) => i !== index));
     toast.info('Image removed');
   };
-  return <section id="upload" className="py-16 md:py-24 bg-secondary/30">
+  return <section id="upload" className="py-16 md:py-24 bg-lavender-dark">
       <div className="container mx-auto px-4">
-        <div className="text-center mb-12 text-primary-foreground">
+        <div className="text-center mb-12">
           <span className="inline-block px-4 py-1 bg-accent/10 text-accent rounded-full text-sm font-medium mb-4 animate-fade-in">
             ✨ Custom Orders Welcome
           </span>
@@ -43,9 +43,9 @@ const ImageUpload = () => {
 
         <div className="max-w-3xl mx-auto">
           {/* Upload Area */}
-          <div onClick={() => fileInputRef.current?.click()} className="border-2 border-dashed border-primary/40 rounded-2xl p-8 md:p-12 text-center cursor-pointer hover:border-primary hover:bg-primary/5 transition-all duration-300">
+          <div onClick={() => fileInputRef.current?.click()} className="border-2 border-dashed border-primary/40 rounded-2xl p-8 md:p-12 text-center cursor-pointer hover:border-primary transition-all duration-300 bg-lavender">
             <input ref={fileInputRef} type="file" accept="image/*" multiple onChange={handleFileChange} className="hidden" />
-            <div className="flex flex-col items-center gap-4">
+            <div className="flex flex-col items-center gap-4 bg-lavender">
               <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center">
                 <Upload className="w-8 h-8 text-primary" />
               </div>
