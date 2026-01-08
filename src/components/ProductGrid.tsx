@@ -8,8 +8,8 @@ const ProductGrid = () => {
   } = useProducts();
   const [activeCategory, setActiveCategory] = useState('All');
   const filteredProducts = activeCategory === 'All' ? products : products.filter(p => p.category === activeCategory);
-  return <section id="shop" className="py-16 md:py-24 bg-lavender-dark">
-      <div className="container mx-auto px-4">
+  return <section id="shop" className="py-16 md:py-24">
+      <div className="container mx-auto px-4 text-primary-foreground">
         {/* Section Header */}
         <div className="text-center mb-12">
           <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-4">

@@ -13,7 +13,7 @@ const MpesaPayment = () => {
     toast.success('M-Pesa number copied!');
     setTimeout(() => setCopied(false), 2000);
   };
-  return <section id="payment" className="py-16 md:py-24 bg-lavender-dark">
+  return <section id="payment" className="py-16 md:py-24 bg-primary/5">
       <div className="container mx-auto px-4">
         <div className="text-center mb-12">
           <span className="inline-block px-4 py-2 bg-primary/10 text-primary rounded-full text-sm font-medium mb-4">
@@ -28,7 +28,7 @@ const MpesaPayment = () => {
         </div>
 
         <div className="max-w-md mx-auto">
-          <div className="rounded-3xl shadow-card p-8 text-center bg-[#bf8af5]">
+          <div className="bg-card rounded-3xl shadow-card p-8 text-center">
             <div className="w-20 h-20 bg-green-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
               <Phone className="w-10 h-10 text-green-600" />
             </div>
@@ -38,7 +38,7 @@ const MpesaPayment = () => {
             </h3>
             
             <div className="bg-muted/50 rounded-2xl p-6 mb-6">
-              <p className="text-muted-foreground text-sm mb-2">Send payment to:</p>
+              <p className="text-sm mb-2 text-primary-foreground">Send payment to:</p>
               <div className="flex items-center justify-center gap-3">
                 <span className="font-display text-3xl font-bold text-primary">
                   {mpesaNumber}

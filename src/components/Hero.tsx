@@ -43,7 +43,7 @@ const Hero = () => {
   // Use uploaded photos or fallback to default crochet images
   const mainImage = heroPhotos.main || heroModel1;
   const secondaryImage = heroPhotos.secondary || heroModel2;
-  return <section className="pt-24 pb-16 md:pt-32 md:pb-24 overflow-hidden bg-lavender-dark">
+  return <section className="pt-24 pb-16 md:pt-32 md:pb-24 overflow-hidden">
       <div className="container mx-auto px-4">
         <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
           {/* Text Content */}
@@ -52,13 +52,13 @@ const Hero = () => {
               Handmade with Love 💜
             </span>
             <h1 className="font-display text-4xl md:text-5xl lg:text-6xl font-bold text-foreground leading-tight mb-6">
-              Beautiful <span className="text-primary">Crochet</span> Creations
+              Beautiful <span className="text-primary-foreground">Crochet</span> Creations
             </h1>
             <p className="text-muted-foreground text-lg md:text-xl mb-8 max-w-lg mx-auto lg:mx-0">
               Discover unique, handcrafted crochet pieces made with premium yarn and endless creativity. Each piece tells a story.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
-              <a href="#shop" className="inline-flex items-center justify-center px-8 py-4 bg-primary text-primary-foreground font-semibold rounded-xl hover:bg-primary/90 transition-all duration-300 shadow-soft hover:shadow-hover hover:scale-105">
+              <a href="#shop" className="inline-flex items-center justify-center px-8 py-4 bg-primary font-semibold rounded-xl hover:bg-primary/90 transition-all duration-300 shadow-soft hover:shadow-hover hover:scale-105 text-primary-foreground">
                 Shop Collection
               </a>
               <a href={`https://wa.me/254705818258?text=${encodeURIComponent("Hi! I'm interested in a custom crochet order.")}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center px-8 py-4 bg-secondary text-secondary-foreground font-semibold rounded-xl hover:bg-secondary/80 transition-all duration-300 hover:scale-105">
