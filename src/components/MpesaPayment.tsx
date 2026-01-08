@@ -2,20 +2,18 @@ import { Phone, Copy, CheckCircle } from 'lucide-react';
 import { useState } from 'react';
 import { useSite } from '@/context/SiteContext';
 import { toast } from 'sonner';
-
 const MpesaPayment = () => {
-  const { mpesaNumber } = useSite();
+  const {
+    mpesaNumber
+  } = useSite();
   const [copied, setCopied] = useState(false);
-
   const copyNumber = () => {
     navigator.clipboard.writeText(mpesaNumber);
     setCopied(true);
     toast.success('M-Pesa number copied!');
     setTimeout(() => setCopied(false), 2000);
   };
-
-  return (
-    <section id="payment" className="py-16 md:py-24 bg-primary/5">
+  return <section id="payment" className="py-16 md:py-24 bg-lavender-dark">
       <div className="container mx-auto px-4">
         <div className="text-center mb-12">
           <span className="inline-block px-4 py-2 bg-primary/10 text-primary rounded-full text-sm font-medium mb-4">
@@ -30,7 +28,7 @@ const MpesaPayment = () => {
         </div>
 
         <div className="max-w-md mx-auto">
-          <div className="bg-card rounded-3xl shadow-card p-8 text-center">
+          <div className="rounded-3xl shadow-card p-8 text-center bg-[#bf8af5]">
             <div className="w-20 h-20 bg-green-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
               <Phone className="w-10 h-10 text-green-600" />
             </div>
@@ -45,16 +43,8 @@ const MpesaPayment = () => {
                 <span className="font-display text-3xl font-bold text-primary">
                   {mpesaNumber}
                 </span>
-                <button
-                  onClick={copyNumber}
-                  className="p-2 hover:bg-primary/10 rounded-lg transition-colors"
-                  aria-label="Copy number"
-                >
-                  {copied ? (
-                    <CheckCircle className="w-5 h-5 text-green-600" />
-                  ) : (
-                    <Copy className="w-5 h-5 text-muted-foreground" />
-                  )}
+                <button onClick={copyNumber} className="p-2 hover:bg-primary/10 rounded-lg transition-colors" aria-label="Copy number">
+                  {copied ? <CheckCircle className="w-5 h-5 text-green-600" /> : <Copy className="w-5 h-5 text-muted-foreground" />}
                 </button>
               </div>
             </div>
@@ -71,20 +61,13 @@ const MpesaPayment = () => {
               </ol>
             </div>
 
-             <a
-               href={`https://wa.me/254${mpesaNumber.slice(1)}?text=${encodeURIComponent("Hi! I just made an M-Pesa payment for my order.")}`}
-               target="_blank"
-               rel="noopener noreferrer"
-               className="mt-6 inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-full font-medium transition-colors hover:scale-105 transition-transform"
-             >
+             <a href={`https://wa.me/254${mpesaNumber.slice(1)}?text=${encodeURIComponent("Hi! I just made an M-Pesa payment for my order.")}`} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-full font-medium transition-colors hover:scale-105 transition-transform">
                <Phone className="w-4 h-4" />
                Confirm on WhatsApp
              </a>
           </div>
         </div>
       </div>
-    </section>
-  );
+    </section>;
 };
-
 export default MpesaPayment;

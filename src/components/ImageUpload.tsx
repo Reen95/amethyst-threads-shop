@@ -1,21 +1,17 @@
 import { useState, useRef } from 'react';
 import { Upload, X, Image as ImageIcon } from 'lucide-react';
 import { toast } from 'sonner';
-
 const ImageUpload = () => {
   const [images, setImages] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files) return;
-
     Array.from(files).forEach(file => {
       if (!file.type.startsWith('image/')) {
         toast.error('Please select only image files');
         return;
       }
-
       const reader = new FileReader();
       reader.onload = () => {
         setImages(prev => [...prev, reader.result as string]);
@@ -24,14 +20,11 @@ const ImageUpload = () => {
       reader.readAsDataURL(file);
     });
   };
-
   const removeImage = (index: number) => {
     setImages(prev => prev.filter((_, i) => i !== index));
     toast.info('Image removed');
   };
-
-  return (
-    <section id="upload" className="py-16 md:py-24 bg-secondary/30">
+  return <section id="upload" className="py-16 md:py-24 bg-lavender-dark">
       <div className="container mx-auto px-4">
         <div className="text-center mb-12">
           <span className="inline-block px-4 py-1 bg-accent/10 text-accent rounded-full text-sm font-medium mb-4 animate-fade-in">
@@ -50,19 +43,9 @@ const ImageUpload = () => {
 
         <div className="max-w-3xl mx-auto">
           {/* Upload Area */}
-          <div
-            onClick={() => fileInputRef.current?.click()}
-            className="border-2 border-dashed border-primary/40 rounded-2xl p-8 md:p-12 text-center cursor-pointer hover:border-primary hover:bg-primary/5 transition-all duration-300"
-          >
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              multiple
-              onChange={handleFileChange}
-              className="hidden"
-            />
-            <div className="flex flex-col items-center gap-4">
+          <div onClick={() => fileInputRef.current?.click()} className="border-2 border-dashed border-primary/40 rounded-2xl p-8 md:p-12 text-center cursor-pointer hover:border-primary transition-all duration-300 bg-lavender">
+            <input ref={fileInputRef} type="file" accept="image/*" multiple onChange={handleFileChange} className="hidden" />
+            <div className="flex flex-col items-center gap-4 bg-lavender">
               <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center">
                 <Upload className="w-8 h-8 text-primary" />
               </div>
@@ -81,53 +64,32 @@ const ImageUpload = () => {
           </div>
 
           {/* Uploaded Images Preview */}
-          {images.length > 0 && (
-            <div className="mt-8">
+          {images.length > 0 && <div className="mt-8">
               <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2">
                 <ImageIcon className="w-5 h-5" />
                 Uploaded Images ({images.length})
               </h3>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                {images.map((image, index) => (
-                  <div key={index} className="relative group">
-                    <img
-                      src={image}
-                      alt={`Uploaded ${index + 1}`}
-                      className="w-full aspect-square object-cover rounded-xl shadow-card"
-                    />
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        removeImage(index);
-                      }}
-                      className="absolute top-2 right-2 p-1.5 bg-destructive text-destructive-foreground rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
-                      aria-label="Remove image"
-                    >
+                {images.map((image, index) => <div key={index} className="relative group">
+                    <img src={image} alt={`Uploaded ${index + 1}`} className="w-full aspect-square object-cover rounded-xl shadow-card" />
+                    <button onClick={e => {
+                e.stopPropagation();
+                removeImage(index);
+              }} className="absolute top-2 right-2 p-1.5 bg-destructive text-destructive-foreground rounded-full opacity-0 group-hover:opacity-100 transition-opacity" aria-label="Remove image">
                       <X className="w-4 h-4" />
                     </button>
-                  </div>
-                ))}
+                  </div>)}
               </div>
 
               {/* Send to WhatsApp */}
               <div className="mt-6 text-center">
-                <a
-                  href={`https://wa.me/254705818258?text=${encodeURIComponent(
-                    `Hi! I have uploaded ${images.length} inspiration image(s) for a custom crochet order. Can we discuss the design?`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center px-8 py-4 bg-primary text-primary-foreground font-semibold rounded-xl hover:bg-primary/90 transition-all duration-300 shadow-soft"
-                >
+                <a href={`https://wa.me/254705818258?text=${encodeURIComponent(`Hi! I have uploaded ${images.length} inspiration image(s) for a custom crochet order. Can we discuss the design?`)}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center px-8 py-4 bg-primary text-primary-foreground font-semibold rounded-xl hover:bg-primary/90 transition-all duration-300 shadow-soft">
                   Discuss Custom Order on WhatsApp
                 </a>
               </div>
-            </div>
-          )}
+            </div>}
         </div>
       </div>
-    </section>
-  );
+    </section>;
 };
-
 export default ImageUpload;
