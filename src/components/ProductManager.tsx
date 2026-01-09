@@ -1,11 +1,12 @@
 import { useState, useRef } from 'react';
-import { Plus, Edit2, Trash2, Save, X, Settings, Upload, Image as ImageIcon } from 'lucide-react';
+import { Plus, Edit2, Trash2, Save, X, Settings, Upload, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { useProducts } from '@/context/ProductContext';
 import { Product } from '@/context/CartContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 
 const categories = ['Tops', 'Dresses', 'Accessories', 'Bags', 'Sweaters', 'Shorts', 'Shirts', 'Hats'];
 
@@ -14,6 +15,7 @@ const ProductManager = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [showDelivery, setShowDelivery] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [formData, setFormData] = useState({
     name: '',
@@ -29,7 +31,7 @@ const ProductManager = () => {
     setEditingProduct(null);
   };
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -38,15 +40,34 @@ const ProductManager = () => {
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      setFormData(prev => ({ ...prev, image: reader.result as string }));
-      toast.success('Image uploaded!');
-    };
-    reader.readAsDataURL(file);
+    setUploading(true);
+    try {
+      // Create unique filename
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
+      const filePath = `products/${fileName}`;
 
-    // allow re-selecting the same file
-    e.target.value = '';
+      // Upload to Supabase Storage
+      const { error: uploadError } = await supabase.storage
+        .from('products')
+        .upload(filePath, file);
+
+      if (uploadError) throw uploadError;
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('products')
+        .getPublicUrl(filePath);
+
+      setFormData(prev => ({ ...prev, image: publicUrl }));
+      toast.success('Image uploaded!');
+    } catch (error: any) {
+      console.error('Upload error:', error);
+      toast.error(error.message || 'Failed to upload image');
+    } finally {
+      setUploading(false);
+      e.target.value = '';
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -171,9 +192,14 @@ const ProductManager = () => {
                             variant="outline"
                             onClick={() => fileInputRef.current?.click()}
                             className="flex items-center gap-2"
+                            disabled={uploading}
                           >
-                            <Upload className="w-4 h-4" />
-                            Upload Image
+                            {uploading ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <Upload className="w-4 h-4" />
+                            )}
+                            {uploading ? 'Uploading...' : 'Upload Image'}
                           </Button>
                           {formData.image && (
                             <div className="flex items-center gap-2">
