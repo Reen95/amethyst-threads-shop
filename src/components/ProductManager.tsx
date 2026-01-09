@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 
-const categories = ['Tops', 'Dresses', 'Accessories', 'Bags'];
+const categories = ['Tops', 'Dresses', 'Accessories', 'Bags', 'Sweaters', 'Shorts', 'Shirts', 'Hats'];
 
 const ProductManager = () => {
   const { products, addProduct, updateProduct, deleteProduct, deliveryInfo, updateDeliveryInfo } = useProducts();
