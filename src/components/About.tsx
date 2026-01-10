@@ -1,43 +1,107 @@
 import { Camera, Upload } from 'lucide-react';
 import { useSite } from '@/context/SiteContext';
-import { useRef } from 'react';
+import { useAuth } from '@/context/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
+
 const About = () => {
-  const {
-    aboutPhoto,
-    setAboutPhoto
-  } = useSite();
+  const { aboutPhoto, setAboutPhoto } = useSite();
+  const { isAdmin } = useAuth();
+  const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setAboutPhoto(reader.result as string);
-        toast.success('About photo updated!');
-      };
-      reader.readAsDataURL(file);
+    if (!file || !isAdmin) return;
+
+    setUploading(true);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `about-${Date.now()}.${fileExt}`;
+      const filePath = `site/${fileName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('products')
+        .upload(filePath, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('products')
+        .getPublicUrl(filePath);
+
+      await setAboutPhoto(publicUrl);
+    } catch (error: any) {
+      console.error('Upload error:', error);
+      toast.error(error.message || 'Failed to upload image');
+    } finally {
+      setUploading(false);
+      e.target.value = '';
     }
   };
-  return <section id="about" className="py-16 md:py-24 bg-lavender-dark">
+
+  return (
+    <section id="about" className="py-16 md:py-24 bg-lavender-dark">
       <div className="container mx-auto px-4">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           {/* Image */}
           <div className="relative order-2 lg:order-1">
             <div className="relative max-w-md mx-auto">
-              {aboutPhoto ? <div className="relative group">
-                  <img src={aboutPhoto} alt="About Reen's Crochet" className="w-full rounded-3xl shadow-card aspect-square object-cover" />
-                  <button onClick={() => fileInputRef.current?.click()} className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-3xl flex items-center justify-center">
-                    <div className="text-white text-center">
-                      <Upload className="w-8 h-8 mx-auto mb-2" />
-                      <span>Change Photo</span>
-                    </div>
-                  </button>
-                </div> : <button onClick={() => fileInputRef.current?.click()} className="w-full rounded-3xl shadow-card aspect-square bg-gradient-to-br from-primary/20 to-accent/20 flex flex-col items-center justify-center border-2 border-dashed border-primary/30 hover:border-primary/50 transition-colors cursor-pointer">
+              {aboutPhoto ? (
+                <div className="relative group">
+                  <img 
+                    src={aboutPhoto} 
+                    alt="About Reen's Crochet" 
+                    className="w-full rounded-3xl shadow-card aspect-square object-cover" 
+                  />
+                  {isAdmin && (
+                    <button 
+                      onClick={() => fileInputRef.current?.click()} 
+                      className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-3xl flex items-center justify-center"
+                      disabled={uploading}
+                    >
+                      <div className="text-white text-center">
+                        {uploading ? (
+                          <div className="w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+                        ) : (
+                          <Upload className="w-8 h-8 mx-auto mb-2" />
+                        )}
+                        <span>{uploading ? 'Uploading...' : 'Change Photo'}</span>
+                      </div>
+                    </button>
+                  )}
+                </div>
+              ) : isAdmin ? (
+                <button 
+                  onClick={() => fileInputRef.current?.click()} 
+                  className="w-full rounded-3xl shadow-card aspect-square bg-gradient-to-br from-primary/20 to-accent/20 flex flex-col items-center justify-center border-2 border-dashed border-primary/30 hover:border-primary/50 transition-colors cursor-pointer"
+                  disabled={uploading}
+                >
+                  {uploading ? (
+                    <div className="w-16 h-16 border-4 border-primary/50 border-t-transparent rounded-full animate-spin mb-4" />
+                  ) : (
+                    <Camera className="w-16 h-16 text-primary/50 mb-4" />
+                  )}
+                  <p className="text-primary/70 font-medium text-center px-4">
+                    {uploading ? 'Uploading...' : 'Click to add your about photo'}
+                  </p>
+                </button>
+              ) : (
+                <div className="w-full rounded-3xl shadow-card aspect-square bg-gradient-to-br from-primary/20 to-accent/20 flex flex-col items-center justify-center">
                   <Camera className="w-16 h-16 text-primary/50 mb-4" />
-                  <p className="text-primary/70 font-medium text-center px-4">Click to add your about photo</p>
-                </button>}
-              <input ref={fileInputRef} type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
+                  <p className="text-primary/70 font-medium text-center px-4">About photo coming soon</p>
+                </div>
+              )}
+              {isAdmin && (
+                <input 
+                  ref={fileInputRef} 
+                  type="file" 
+                  accept="image/*" 
+                  onChange={handlePhotoUpload} 
+                  className="hidden" 
+                />
+              )}
               <div className="absolute -bottom-6 -right-6 bg-card p-6 rounded-2xl shadow-hover">
                 <p className="font-display text-4xl font-bold text-primary">5+</p>
                 <p className="text-muted-foreground text-sm">Years of Crafting</p>
@@ -102,6 +166,8 @@ const About = () => {
           </div>
         </div>
       </div>
-    </section>;
+    </section>
+  );
 };
+
 export default About;

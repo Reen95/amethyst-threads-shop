@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Plus, Edit2, Trash2, Save, X, Settings, Upload, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { useProducts } from '@/context/ProductContext';
 import { Product } from '@/context/CartContext';
@@ -16,6 +16,7 @@ const ProductManager = () => {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [showDelivery, setShowDelivery] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [formData, setFormData] = useState({
     name: '',
@@ -25,6 +26,11 @@ const ProductManager = () => {
     category: 'Tops',
   });
   const [deliveryForm, setDeliveryForm] = useState(deliveryInfo);
+
+  // Sync deliveryForm when deliveryInfo changes
+  useEffect(() => {
+    setDeliveryForm(deliveryInfo);
+  }, [deliveryInfo]);
 
   const resetForm = () => {
     setFormData({ name: '', price: '', image: '', description: '', category: 'Tops' });
@@ -42,19 +48,16 @@ const ProductManager = () => {
 
     setUploading(true);
     try {
-      // Create unique filename
       const fileExt = file.name.split('.').pop();
       const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
       const filePath = `products/${fileName}`;
 
-      // Upload to Supabase Storage
       const { error: uploadError } = await supabase.storage
         .from('products')
         .upload(filePath, file);
 
       if (uploadError) throw uploadError;
 
-      // Get public URL
       const { data: { publicUrl } } = supabase.storage
         .from('products')
         .getPublicUrl(filePath);
@@ -70,27 +73,32 @@ const ProductManager = () => {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name || !formData.price) {
       toast.error('Please fill in name and price');
       return;
     }
 
-    if (editingProduct) {
-      updateProduct(editingProduct.id, {
-        ...formData,
-        price: Number(formData.price),
-      });
-      toast.success('Product updated!');
-    } else {
-      addProduct({
-        ...formData,
-        price: Number(formData.price),
-      });
-      toast.success('Product added!');
+    setSaving(true);
+    try {
+      if (editingProduct) {
+        await updateProduct(editingProduct.id, {
+          ...formData,
+          price: Number(formData.price),
+        });
+      } else {
+        await addProduct({
+          ...formData,
+          price: Number(formData.price),
+        });
+      }
+      resetForm();
+    } catch (error) {
+      // Error is handled in context
+    } finally {
+      setSaving(false);
     }
-    resetForm();
   };
 
   const handleEdit = (product: Product) => {
@@ -105,14 +113,23 @@ const ProductManager = () => {
     setShowDelivery(false);
   };
 
-  const handleDelete = (id: string) => {
-    deleteProduct(id);
-    toast.success('Product deleted!');
+  const handleDelete = async (id: string) => {
+    try {
+      await deleteProduct(id);
+    } catch (error) {
+      // Error is handled in context
+    }
   };
 
-  const handleSaveDelivery = () => {
-    updateDeliveryInfo(deliveryForm);
-    toast.success('Delivery info updated!');
+  const handleSaveDelivery = async () => {
+    setSaving(true);
+    try {
+      await updateDeliveryInfo(deliveryForm);
+    } catch (error) {
+      // Error is handled in context
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -243,9 +260,15 @@ const ProductManager = () => {
                       className="bg-card"
                     />
                     <div className="flex gap-2">
-                      <Button type="submit" className="flex items-center gap-2">
-                        {editingProduct ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-                        {editingProduct ? 'Save Changes' : 'Add Product'}
+                      <Button type="submit" className="flex items-center gap-2" disabled={saving}>
+                        {saving ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : editingProduct ? (
+                          <Save className="w-4 h-4" />
+                        ) : (
+                          <Plus className="w-4 h-4" />
+                        )}
+                        {saving ? 'Saving...' : editingProduct ? 'Save Changes' : 'Add Product'}
                       </Button>
                       {editingProduct && (
                         <Button type="button" variant="outline" onClick={resetForm}>
@@ -258,36 +281,40 @@ const ProductManager = () => {
                   {/* Product List */}
                   <div className="space-y-3">
                     <h3 className="font-semibold text-foreground">Current Products ({products.length})</h3>
-                    {products.map(product => (
-                      <div key={product.id} className="flex items-center gap-4 p-3 bg-secondary/30 rounded-xl">
-                        {product.image ? (
-                          <img src={product.image} alt={product.name} className="w-16 h-16 object-cover rounded-lg" />
-                        ) : (
-                          <div className="w-16 h-16 rounded-lg bg-muted flex items-center justify-center text-xs text-muted-foreground">
-                            No photo
+                    {products.length === 0 ? (
+                      <p className="text-muted-foreground text-center py-8">No products yet. Add your first product above!</p>
+                    ) : (
+                      products.map(product => (
+                        <div key={product.id} className="flex items-center gap-4 p-3 bg-secondary/30 rounded-xl">
+                          {product.image ? (
+                            <img src={product.image} alt={product.name} className="w-16 h-16 object-cover rounded-lg" />
+                          ) : (
+                            <div className="w-16 h-16 rounded-lg bg-muted flex items-center justify-center text-xs text-muted-foreground">
+                              No photo
+                            </div>
+                          )}
+                          <div className="flex-1 min-w-0">
+                            <h4 className="font-medium text-foreground truncate">{product.name}</h4>
+                            <p className="text-primary font-semibold">KSH {product.price.toLocaleString()}</p>
+                            <span className="text-xs text-muted-foreground">{product.category}</span>
                           </div>
-                        )}
-                        <div className="flex-1 min-w-0">
-                          <h4 className="font-medium text-foreground truncate">{product.name}</h4>
-                          <p className="text-primary font-semibold">KSH {product.price.toLocaleString()}</p>
-                          <span className="text-xs text-muted-foreground">{product.category}</span>
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => handleEdit(product)}
+                              className="p-2 hover:bg-primary/10 rounded-lg text-primary transition-colors"
+                            >
+                              <Edit2 className="w-5 h-5" />
+                            </button>
+                            <button
+                              onClick={() => handleDelete(product.id)}
+                              className="p-2 hover:bg-destructive/10 rounded-lg text-destructive transition-colors"
+                            >
+                              <Trash2 className="w-5 h-5" />
+                            </button>
+                          </div>
                         </div>
-                        <div className="flex gap-2">
-                          <button
-                            onClick={() => handleEdit(product)}
-                            className="p-2 hover:bg-primary/10 rounded-lg text-primary transition-colors"
-                          >
-                            <Edit2 className="w-5 h-5" />
-                          </button>
-                          <button
-                            onClick={() => handleDelete(product.id)}
-                            className="p-2 hover:bg-destructive/10 rounded-lg text-destructive transition-colors"
-                          >
-                            <Trash2 className="w-5 h-5" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
+                      ))
+                    )}
                   </div>
                 </div>
               ) : (
@@ -329,9 +356,9 @@ const ProductManager = () => {
                       className="bg-card"
                     />
                   </div>
-                  <Button onClick={handleSaveDelivery} className="flex items-center gap-2">
-                    <Save className="w-4 h-4" />
-                    Save Delivery Info
+                  <Button onClick={handleSaveDelivery} className="flex items-center gap-2" disabled={saving}>
+                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                    {saving ? 'Saving...' : 'Save Delivery Info'}
                   </Button>
                 </div>
               )}
