@@ -9,10 +9,9 @@ import { ArrowLeft, Lock, Mail, Eye, EyeOff } from 'lucide-react';
 const AdminLogin = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [isSignUp, setIsSignUp] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const { signIn, signUp } = useAuth();
+  const { signIn } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -20,22 +19,12 @@ const AdminLogin = () => {
     setLoading(true);
 
     try {
-      if (isSignUp) {
-        const { error } = await signUp(email, password);
-        if (error) {
-          toast.error(error.message);
-        } else {
-          toast.success('Account created! You can now sign in.');
-          setIsSignUp(false);
-        }
+      const { error } = await signIn(email, password);
+      if (error) {
+        toast.error(error.message);
       } else {
-        const { error } = await signIn(email, password);
-        if (error) {
-          toast.error(error.message);
-        } else {
-          toast.success('Signed in successfully!');
-          navigate('/');
-        }
+        toast.success('Signed in successfully!');
+        navigate('/');
       }
     } catch (err) {
       toast.error('An unexpected error occurred');
@@ -61,10 +50,10 @@ const AdminLogin = () => {
               <Lock className="w-8 h-8 text-primary" />
             </div>
             <h1 className="font-display text-2xl font-bold text-foreground">
-              {isSignUp ? 'Create Account' : 'Admin Login'}
+              Admin Login
             </h1>
             <p className="text-muted-foreground mt-2">
-              {isSignUp ? 'Sign up to manage the store' : 'Sign in to manage your store'}
+              Sign in to manage your store
             </p>
           </div>
 
@@ -106,21 +95,12 @@ const AdminLogin = () => {
               className="w-full h-12 rounded-xl text-base font-semibold"
               disabled={loading}
             >
-              {loading ? 'Please wait...' : (isSignUp ? 'Create Account' : 'Sign In')}
+              {loading ? 'Please wait...' : 'Sign In'}
             </Button>
           </form>
 
-          <div className="mt-6 text-center">
-            <button
-              onClick={() => setIsSignUp(!isSignUp)}
-              className="text-primary hover:underline text-sm"
-            >
-              {isSignUp ? 'Already have an account? Sign in' : "Don't have an account? Sign up"}
-            </button>
-          </div>
-
           <p className="mt-6 text-xs text-center text-muted-foreground">
-            Note: Only users added to the admin list can access admin features after signing in.
+            This area is for authorized administrators only.
           </p>
         </div>
       </div>

@@ -32,6 +32,33 @@ export type Database = {
         }
         Relationships: []
       }
+      delivery_info: {
+        Row: {
+          areas: string | null
+          fees: string | null
+          id: string
+          notes: string | null
+          timeframe: string | null
+          updated_at: string
+        }
+        Insert: {
+          areas?: string | null
+          fees?: string | null
+          id?: string
+          notes?: string | null
+          timeframe?: string | null
+          updated_at?: string
+        }
+        Update: {
+          areas?: string | null
+          fees?: string | null
+          id?: string
+          notes?: string | null
+          timeframe?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       newsletter_subscribers: {
         Row: {
           email: string
@@ -53,6 +80,39 @@ export type Database = {
         }
         Relationships: []
       }
+      products: {
+        Row: {
+          category: string
+          created_at: string
+          description: string | null
+          id: string
+          image: string
+          name: string
+          price: number
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          image: string
+          name: string
+          price: number
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          image?: string
+          name?: string
+          price?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -71,6 +131,60 @@ export type Database = {
           email?: string | null
           id?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      site_settings: {
+        Row: {
+          about_photo: string | null
+          hero_main_photo: string | null
+          hero_secondary_photo: string | null
+          id: string
+          mpesa_number: string | null
+          updated_at: string
+        }
+        Insert: {
+          about_photo?: string | null
+          hero_main_photo?: string | null
+          hero_secondary_photo?: string | null
+          id?: string
+          mpesa_number?: string | null
+          updated_at?: string
+        }
+        Update: {
+          about_photo?: string | null
+          hero_main_photo?: string | null
+          hero_secondary_photo?: string | null
+          id?: string
+          mpesa_number?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      testimonials: {
+        Row: {
+          created_at: string
+          id: string
+          image: string | null
+          name: string
+          rating: number
+          text: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          image?: string | null
+          name: string
+          rating?: number
+          text: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          image?: string | null
+          name?: string
+          rating?: number
+          text?: string
         }
         Relationships: []
       }
