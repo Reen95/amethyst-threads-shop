@@ -1,0 +1,271 @@
+import { useState } from 'react';
+import { X, ArrowLeft, Loader2, CheckCircle } from 'lucide-react';
+import { useCart, CartItem } from '@/context/CartContext';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+
+interface CheckoutProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onBack: () => void;
+}
+
+const Checkout = ({ isOpen, onClose, onBack }: CheckoutProps) => {
+  const { items, totalPrice, clearCart } = useCart();
+  const [loading, setLoading] = useState(false);
+  const [orderPlaced, setOrderPlaced] = useState(false);
+  const [orderNumber, setOrderNumber] = useState('');
+  const [deliveryFee, setDeliveryFee] = useState(200);
+  
+  const [formData, setFormData] = useState({
+    name: '',
+    phone: '',
+    email: '',
+    address: '',
+    area: 'Nairobi',
+    notes: '',
+  });
+
+  const areas = [
+    { name: 'Nairobi', fee: 200 },
+    { name: 'Mombasa', fee: 400 },
+    { name: 'Kisumu', fee: 400 },
+    { name: 'Nakuru', fee: 350 },
+    { name: 'Eldoret', fee: 400 },
+    { name: 'Other', fee: 500 },
+  ];
+
+  const handleAreaChange = (area: string) => {
+    const selectedArea = areas.find(a => a.name === area);
+    setFormData(prev => ({ ...prev, area }));
+    setDeliveryFee(selectedArea?.fee || 500);
+  };
+
+  const grandTotal = totalPrice + deliveryFee;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!formData.name || !formData.phone || !formData.address) {
+      toast.error('Please fill in all required fields');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      // Create order in database
+      const orderItems = items.map((item: CartItem) => ({
+        id: item.id,
+        name: item.name,
+        price: item.price,
+        quantity: item.quantity,
+        image: item.image,
+      }));
+
+      const { data, error } = await supabase
+        .from('orders')
+        .insert([{
+          order_number: 'TEMP', // Will be overwritten by database trigger
+          customer_name: formData.name,
+          customer_phone: formData.phone,
+          customer_email: formData.email || null,
+          delivery_address: formData.address,
+          delivery_area: formData.area,
+          items: JSON.parse(JSON.stringify(orderItems)),
+          subtotal: totalPrice,
+          delivery_fee: deliveryFee,
+          total: grandTotal,
+          notes: formData.notes || null,
+        }])
+        .select('order_number')
+        .single();
+
+      if (error) throw error;
+
+      setOrderNumber(data.order_number);
+      setOrderPlaced(true);
+      
+      // Send WhatsApp message with order details
+      const itemsList = items
+        .map(item => `• ${item.name} x${item.quantity} - KSH ${(item.price * item.quantity).toLocaleString()}`)
+        .join('\n');
+      
+      const whatsappMessage = encodeURIComponent(
+        `🛒 *New Order: ${data.order_number}*\n\n` +
+        `*Customer:* ${formData.name}\n` +
+        `*Phone:* ${formData.phone}\n` +
+        `*Delivery to:* ${formData.address}, ${formData.area}\n\n` +
+        `*Items:*\n${itemsList}\n\n` +
+        `*Subtotal:* KSH ${totalPrice.toLocaleString()}\n` +
+        `*Delivery:* KSH ${deliveryFee.toLocaleString()}\n` +
+        `*Total:* KSH ${grandTotal.toLocaleString()}\n\n` +
+        (formData.notes ? `*Notes:* ${formData.notes}` : '')
+      );
+      
+      window.open(`https://wa.me/254705818258?text=${whatsappMessage}`, '_blank');
+      
+      clearCart();
+      toast.success('Order placed successfully!');
+    } catch (error: any) {
+      console.error('Order error:', error);
+      toast.error(error.message || 'Failed to place order');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleClose = () => {
+    setOrderPlaced(false);
+    setOrderNumber('');
+    setFormData({ name: '', phone: '', email: '', address: '', area: 'Nairobi', notes: '' });
+    onClose();
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <>
+      {/* Overlay */}
+      <div className="fixed inset-0 bg-foreground/20 backdrop-blur-sm z-50" onClick={handleClose} />
+
+      {/* Checkout Panel */}
+      <div className="fixed top-0 right-0 h-full w-full max-w-md bg-card z-50 shadow-2xl overflow-y-auto">
+        <div className="flex flex-col min-h-full">
+          {/* Header */}
+          <div className="flex items-center justify-between p-6 border-b border-border sticky top-0 bg-card z-10">
+            {!orderPlaced && (
+              <button onClick={onBack} className="p-2 hover:bg-secondary rounded-full transition-colors">
+                <ArrowLeft className="w-5 h-5 text-foreground" />
+              </button>
+            )}
+            <h2 className="font-display text-2xl font-semibold text-foreground">
+              {orderPlaced ? 'Order Confirmed!' : 'Checkout'}
+            </h2>
+            <button onClick={handleClose} className="p-2 hover:bg-secondary rounded-full transition-colors">
+              <X className="w-6 h-6 text-foreground" />
+            </button>
+          </div>
+
+          {orderPlaced ? (
+            /* Success State */
+            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
+              <CheckCircle className="w-20 h-20 text-green-500 mb-6" />
+              <h3 className="font-display text-2xl font-bold text-foreground mb-2">Thank You!</h3>
+              <p className="text-muted-foreground mb-4">Your order has been placed successfully.</p>
+              <div className="bg-secondary/50 rounded-xl p-4 mb-6">
+                <p className="text-sm text-muted-foreground">Order Number</p>
+                <p className="font-mono text-xl font-bold text-primary">{orderNumber}</p>
+              </div>
+              <p className="text-sm text-muted-foreground mb-6">
+                We've opened WhatsApp for you to confirm your order. We'll get in touch soon!
+              </p>
+              <Button onClick={handleClose} className="w-full">
+                Continue Shopping
+              </Button>
+            </div>
+          ) : (
+            /* Checkout Form */
+            <form onSubmit={handleSubmit} className="flex-1 p-6 space-y-6">
+              {/* Order Summary */}
+              <div className="bg-secondary/30 rounded-xl p-4">
+                <h3 className="font-semibold text-foreground mb-3">Order Summary</h3>
+                <div className="space-y-2 text-sm">
+                  {items.map(item => (
+                    <div key={item.id} className="flex justify-between">
+                      <span className="text-muted-foreground">{item.name} x{item.quantity}</span>
+                      <span className="text-foreground">KSH {(item.price * item.quantity).toLocaleString()}</span>
+                    </div>
+                  ))}
+                  <div className="border-t border-border pt-2 mt-2">
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Subtotal</span>
+                      <span className="text-foreground">KSH {totalPrice.toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Delivery ({formData.area})</span>
+                      <span className="text-foreground">KSH {deliveryFee.toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between font-bold text-lg mt-2">
+                      <span className="text-foreground">Total</span>
+                      <span className="text-primary">KSH {grandTotal.toLocaleString()}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Customer Details */}
+              <div className="space-y-4">
+                <h3 className="font-semibold text-foreground">Your Details</h3>
+                <Input
+                  placeholder="Full Name *"
+                  value={formData.name}
+                  onChange={e => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                  required
+                />
+                <Input
+                  placeholder="Phone Number *"
+                  type="tel"
+                  value={formData.phone}
+                  onChange={e => setFormData(prev => ({ ...prev, phone: e.target.value }))}
+                  required
+                />
+                <Input
+                  placeholder="Email (optional)"
+                  type="email"
+                  value={formData.email}
+                  onChange={e => setFormData(prev => ({ ...prev, email: e.target.value }))}
+                />
+              </div>
+
+              {/* Delivery Details */}
+              <div className="space-y-4">
+                <h3 className="font-semibold text-foreground">Delivery</h3>
+                <select
+                  value={formData.area}
+                  onChange={e => handleAreaChange(e.target.value)}
+                  className="w-full px-3 py-2 rounded-md bg-background border border-input text-foreground"
+                >
+                  {areas.map(area => (
+                    <option key={area.name} value={area.name}>
+                      {area.name} - KSH {area.fee}
+                    </option>
+                  ))}
+                </select>
+                <Textarea
+                  placeholder="Delivery Address *"
+                  value={formData.address}
+                  onChange={e => setFormData(prev => ({ ...prev, address: e.target.value }))}
+                  required
+                  rows={3}
+                />
+                <Textarea
+                  placeholder="Order Notes (optional)"
+                  value={formData.notes}
+                  onChange={e => setFormData(prev => ({ ...prev, notes: e.target.value }))}
+                  rows={2}
+                />
+              </div>
+
+              {/* Submit */}
+              <Button type="submit" className="w-full py-6 text-lg" disabled={loading}>
+                {loading ? (
+                  <>
+                    <Loader2 className="w-5 h-5 animate-spin mr-2" />
+                    Placing Order...
+                  </>
+                ) : (
+                  `Place Order - KSH ${grandTotal.toLocaleString()}`
+                )}
+              </Button>
+            </form>
+          )}
+        </div>
+      </div>
+    </>
+  );
+};
+
+export default Checkout;
