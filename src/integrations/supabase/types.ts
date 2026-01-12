@@ -32,6 +32,36 @@ export type Database = {
         }
         Relationships: []
       }
+      custom_uploads: {
+        Row: {
+          created_at: string
+          customer_name: string | null
+          customer_phone: string | null
+          id: string
+          image_urls: string[]
+          note: string | null
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          customer_name?: string | null
+          customer_phone?: string | null
+          id?: string
+          image_urls?: string[]
+          note?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          customer_name?: string | null
+          customer_phone?: string | null
+          id?: string
+          image_urls?: string[]
+          note?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
       delivery_info: {
         Row: {
           areas: string | null
@@ -109,7 +139,7 @@ export type Database = {
           id?: string
           items?: Json
           notes?: string | null
-          order_number: string
+          order_number?: string
           status?: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
