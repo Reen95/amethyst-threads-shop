@@ -23,6 +23,9 @@ const Header = () => {
               <a href="#shop" className="text-foreground hover:text-primary transition-colors font-medium">
                 Shop
               </a>
+              <a href="#track-order" className="text-foreground hover:text-primary transition-colors font-medium">
+                Track Order
+              </a>
               <a href="#about" className="text-foreground hover:text-primary transition-colors font-medium">
                 About
               </a>
@@ -55,6 +58,9 @@ const Header = () => {
           {isMenuOpen && <nav className="md:hidden mt-4 pb-4 flex flex-col gap-4 animate-fade-in">
               <a href="#shop" className="text-foreground hover:text-primary transition-colors font-medium py-2" onClick={() => setIsMenuOpen(false)}>
                 Shop
+              </a>
+              <a href="#track-order" className="text-foreground hover:text-primary transition-colors font-medium py-2" onClick={() => setIsMenuOpen(false)}>
+                Track Order
               </a>
               <a href="#about" className="text-foreground hover:text-primary transition-colors font-medium py-2" onClick={() => setIsMenuOpen(false)}>
                 About
