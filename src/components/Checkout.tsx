@@ -90,21 +90,29 @@ const Checkout = ({ isOpen, onClose, onBack }: CheckoutProps) => {
       
       // Send WhatsApp message with order details
       const itemsList = items
-        .map(item => `• ${item.name} x${item.quantity} - KSH ${(item.price * item.quantity).toLocaleString()}`)
-        .join('\n');
-      
+        .map(item => {
+          const line = `• ${item.name} x${item.quantity} - KSH ${(item.price * item.quantity).toLocaleString()}`;
+          const imageLine = item.image ? `\nImage: ${item.image}` : '';
+          return line + imageLine;
+        })
+        .join('\n\n');
+
+      // Putting an image URL in the message makes WhatsApp show a link preview (small photo)
+      const firstImageUrl = items.find(i => !!i.image)?.image;
+
       const whatsappMessage = encodeURIComponent(
-        `🛒 *New Order: ${data.order_number}*\n\n` +
-        `*Customer:* ${formData.name}\n` +
-        `*Phone:* ${formData.phone}\n` +
-        `*Delivery to:* ${formData.address}, ${formData.area}\n\n` +
-        `*Items:*\n${itemsList}\n\n` +
-        `*Subtotal:* KSH ${totalPrice.toLocaleString()}\n` +
-        `*Delivery:* KSH ${deliveryFee.toLocaleString()}\n` +
-        `*Total:* KSH ${grandTotal.toLocaleString()}\n\n` +
-        (formData.notes ? `*Notes:* ${formData.notes}` : '')
+        `New Order: ${data.order_number}\n\n` +
+        `Customer: ${formData.name}\n` +
+        `Phone: ${formData.phone}\n` +
+        `Delivery to: ${formData.address}, ${formData.area}\n\n` +
+        `Items:\n${itemsList}\n\n` +
+        `Subtotal: KSH ${totalPrice.toLocaleString()}\n` +
+        `Delivery: KSH ${deliveryFee.toLocaleString()}\n` +
+        `Total: KSH ${grandTotal.toLocaleString()}\n\n` +
+        (firstImageUrl ? `Preview: ${firstImageUrl}\n\n` : '') +
+        (formData.notes ? `Notes: ${formData.notes}` : '')
       );
-      
+
       window.open(`https://wa.me/254705818258?text=${whatsappMessage}`, '_blank');
       
       clearCart();
