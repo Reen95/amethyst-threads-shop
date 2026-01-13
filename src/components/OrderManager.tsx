@@ -75,6 +75,8 @@ const OrderManager = ({ isOpen, onClose }: OrderManagerProps) => {
   const updateStatus = async (orderId: string, newStatus: Order['status']) => {
     setUpdating(true);
     try {
+      const order = orders.find(o => o.id === orderId);
+      
       const { error } = await supabase
         .from('orders')
         .update({ status: newStatus })
@@ -87,6 +89,29 @@ const OrderManager = ({ isOpen, onClose }: OrderManagerProps) => {
         setSelectedOrder(prev => prev ? { ...prev, status: newStatus } : null);
       }
       toast.success(`Order status updated to ${statusConfig[newStatus].label}`);
+
+      // Send email notification if customer has email
+      if (order?.customer_email) {
+        try {
+          const { error: emailError } = await supabase.functions.invoke('send-order-status-email', {
+            body: {
+              order_number: order.order_number,
+              customer_name: order.customer_name,
+              customer_email: order.customer_email,
+              status: newStatus,
+              total: order.total,
+            },
+          });
+          
+          if (emailError) {
+            console.error('Failed to send email notification:', emailError);
+          } else {
+            toast.success('Customer notified via email');
+          }
+        } catch (emailErr) {
+          console.error('Email notification error:', emailErr);
+        }
+      }
     } catch (error: any) {
       console.error('Error updating order:', error);
       toast.error('Failed to update order status');
