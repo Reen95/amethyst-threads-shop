@@ -277,7 +277,27 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      check_newsletter_subscription: {
+        Args: { email_to_check: string }
+        Returns: boolean
+      }
+      get_order_by_number_and_phone: {
+        Args: { order_num: string; phone: string }
+        Returns: {
+          created_at: string
+          delivery_area: string
+          id: string
+          items: Json
+          order_number: string
+          status: Database["public"]["Enums"]["order_status"]
+          total: number
+        }[]
+      }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
+      verify_order_access: {
+        Args: { order_id: string; phone: string }
+        Returns: boolean
+      }
     }
     Enums: {
       order_status:
