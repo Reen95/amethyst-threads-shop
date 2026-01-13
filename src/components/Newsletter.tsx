@@ -16,11 +16,12 @@ const Newsletter = () => {
     }
     setIsLoading(true);
     try {
-      // Check if already subscribed
-      const {
-        data: existing
-      } = await supabase.from('newsletter_subscribers').select('email').eq('email', email.toLowerCase()).single();
-      if (existing) {
+      // Check if already subscribed using secure RPC function
+      const { data: isSubscribed } = await supabase.rpc('check_newsletter_subscription', {
+        email_to_check: email.toLowerCase()
+      });
+      
+      if (isSubscribed) {
         toast.info('You\'re already subscribed! We\'ll keep you updated.');
         setEmail('');
         setIsLoading(false);

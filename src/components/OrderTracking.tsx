@@ -32,6 +32,7 @@ const statusSteps: OrderStatus[] = ["pending", "confirmed", "processing", "shipp
 
 export const OrderTracking = () => {
   const [orderNumber, setOrderNumber] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
@@ -42,24 +43,28 @@ export const OrderTracking = () => {
       toast.error("Please enter an order number");
       return;
     }
+    if (!phoneNumber.trim()) {
+      toast.error("Please enter your phone number");
+      return;
+    }
 
     setLoading(true);
     setSearched(true);
 
     try {
-      const { data, error } = await supabase
-        .from("orders")
-        .select("id, order_number, status, created_at, total, items, delivery_area")
-        .eq("order_number", orderNumber.trim().toUpperCase())
-        .maybeSingle();
+      // Use RPC to securely verify and fetch order
+      const { data, error } = await supabase.rpc("get_order_by_number_and_phone", {
+        order_num: orderNumber.trim().toUpperCase(),
+        phone: phoneNumber.trim()
+      }) as { data: Order[] | null; error: any };
 
       if (error) throw error;
 
-      if (data) {
-        setOrder(data as Order);
+      if (data && Array.isArray(data) && data.length > 0) {
+        setOrder(data[0]);
       } else {
         setOrder(null);
-        toast.error("Order not found. Please check the order number.");
+        toast.error("Order not found. Please check your order number and phone number.");
       }
     } catch (error) {
       console.error("Error fetching order:", error);
@@ -86,21 +91,32 @@ export const OrderTracking = () => {
         </div>
 
         <div className="max-w-2xl mx-auto">
-          <form onSubmit={handleSearch} className="flex gap-3 mb-8">
-            <Input
-              placeholder="Enter order number (e.g., RC-20260112-1234)"
-              value={orderNumber}
-              onChange={(e) => setOrderNumber(e.target.value)}
-              className="flex-1"
-            />
-            <Button type="submit" disabled={loading}>
-              {loading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Search className="h-4 w-4" />
-              )}
-              <span className="ml-2 hidden sm:inline">Track</span>
-            </Button>
+          <form onSubmit={handleSearch} className="space-y-3 mb-8">
+            <div className="flex gap-3">
+              <Input
+                placeholder="Order number (e.g., RC-20260112-1234)"
+                value={orderNumber}
+                onChange={(e) => setOrderNumber(e.target.value)}
+                className="flex-1"
+              />
+            </div>
+            <div className="flex gap-3">
+              <Input
+                placeholder="Phone number used for order"
+                value={phoneNumber}
+                onChange={(e) => setPhoneNumber(e.target.value)}
+                className="flex-1"
+                type="tel"
+              />
+              <Button type="submit" disabled={loading}>
+                {loading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Search className="h-4 w-4" />
+                )}
+                <span className="ml-2 hidden sm:inline">Track</span>
+              </Button>
+            </div>
           </form>
 
           {searched && !loading && !order && (
