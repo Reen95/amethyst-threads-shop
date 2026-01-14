@@ -54,6 +54,22 @@ const Checkout = ({ isOpen, onClose, onBack }: CheckoutProps) => {
       return;
     }
 
+    // Validate numeric values
+    if (totalPrice <= 0 || !Number.isFinite(totalPrice)) {
+      toast.error('Invalid order total');
+      return;
+    }
+    
+    if (deliveryFee < 0 || !Number.isFinite(deliveryFee)) {
+      toast.error('Invalid delivery fee');
+      return;
+    }
+    
+    if (grandTotal <= 0 || grandTotal > 10000000) {
+      toast.error('Invalid order total');
+      return;
+    }
+
     setLoading(true);
     try {
       // Create order in database
