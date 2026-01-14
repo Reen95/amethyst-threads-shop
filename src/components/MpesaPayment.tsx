@@ -28,7 +28,7 @@ const MpesaPayment = () => {
         </div>
 
         <div className="max-w-md mx-auto">
-          <div className="rounded-3xl shadow-card p-8 text-center bg-[#bf8af5]">
+          <div className="rounded-3xl shadow-card p-8 text-center bg-lavender-light">
             <div className="w-20 h-20 bg-green-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
               <Phone className="w-10 h-10 text-green-600" />
             </div>
