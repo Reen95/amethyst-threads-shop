@@ -80,6 +80,17 @@ const ProductManager = () => {
       return;
     }
 
+    const price = Number(formData.price);
+    if (!Number.isFinite(price) || price <= 0) {
+      toast.error('Please enter a valid positive price');
+      return;
+    }
+    
+    if (price > 1000000) {
+      toast.error('Price seems too high. Please verify.');
+      return;
+    }
+
     setSaving(true);
     try {
       if (editingProduct) {

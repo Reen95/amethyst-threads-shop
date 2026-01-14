@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { X, Plus, Trash2, Star, Edit2, Save, Image } from 'lucide-react';
+import { X, Plus, Trash2, Star, Edit2, Save, Image, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useSite } from '@/context/SiteContext';
+import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
 interface TestimonialsManagerProps {
@@ -17,15 +18,48 @@ const TestimonialsManager = ({ isOpen, onClose }: TestimonialsManagerProps) => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState({ name: '', text: '', rating: 5, image: '' });
   const [tempMpesa, setTempMpesa] = useState(mpesaNumber);
+  const [uploading, setUploading] = useState(false);
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setFormData(prev => ({ ...prev, image: reader.result as string }));
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please select an image file');
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image must be less than 5MB');
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
+      const filePath = `testimonials/${fileName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('testimonials')
+        .upload(filePath, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('testimonials')
+        .getPublicUrl(filePath);
+
+      setFormData(prev => ({ ...prev, image: publicUrl }));
+      toast.success('Image uploaded!');
+    } catch (error: any) {
+      console.error('Upload error:', error);
+      toast.error(error.message || 'Failed to upload image');
+    } finally {
+      setUploading(false);
+      e.target.value = '';
     }
   };
 
@@ -152,11 +186,21 @@ const TestimonialsManager = ({ isOpen, onClose }: TestimonialsManagerProps) => {
                         type="file"
                         accept="image/*"
                         onChange={handleImageUpload}
+                        disabled={uploading}
                         className="hidden"
                       />
                       <span className="inline-flex items-center gap-2 px-4 py-2 bg-muted rounded-xl text-sm hover:bg-muted/80 transition-colors">
-                        <Image className="w-4 h-4" />
-                        Upload
+                        {uploading ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            Uploading...
+                          </>
+                        ) : (
+                          <>
+                            <Image className="w-4 h-4" />
+                            Upload
+                          </>
+                        )}
                       </span>
                     </label>
                   </div>
