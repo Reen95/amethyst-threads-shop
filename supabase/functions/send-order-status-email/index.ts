@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 
@@ -48,18 +49,95 @@ interface OrderStatusPayload {
   total: number;
 }
 
+// HTML escape function to prevent XSS/HTML injection
+function escapeHtml(text: string | number): string {
+  const str = String(text);
+  const htmlEscapeMap: Record<string, string> = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;'
+  };
+  return str.replace(/[&<>"']/g, (char) => htmlEscapeMap[char]);
+}
+
 const handler = async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const payload: OrderStatusPayload = await req.json();
-    const { order_number, customer_name, customer_email, status, total } = payload;
+    // 1. Get and verify authorization header
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized - No authorization header' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
-    if (!customer_email) {
-      console.log("No customer email provided, skipping notification");
-      return new Response(JSON.stringify({ message: "No email provided" }), {
+    // 2. Create Supabase client with user's token
+    const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
+    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
+    
+    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } }
+    });
+
+    // 3. Verify user is authenticated
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      console.error('Auth error:', authError);
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized - Invalid token' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // 4. Verify user is admin using is_admin RPC
+    const { data: isAdmin, error: adminError } = await supabase.rpc('is_admin', {
+      _user_id: user.id
+    });
+    
+    if (adminError || !isAdmin) {
+      console.error('Admin check failed:', adminError);
+      return new Response(
+        JSON.stringify({ error: 'Forbidden - Admin access required' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // 5. Parse and validate payload
+    const payload: OrderStatusPayload = await req.json();
+    let { order_number, customer_name, customer_email, status, total } = payload;
+
+    // Validate order number format
+    if (!order_number || !/^[A-Za-z0-9-]+$/.test(order_number)) {
+      return new Response(
+        JSON.stringify({ error: 'Invalid order number format' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Validate total amount
+    if (typeof total !== 'number' || total < 0 || total > 10000000) {
+      return new Response(
+        JSON.stringify({ error: 'Invalid total amount' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Validate and sanitize customer name
+    if (customer_name && customer_name.length > 100) {
+      customer_name = customer_name.substring(0, 100);
+    }
+
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!customer_email || !emailRegex.test(customer_email)) {
+      console.log("Invalid or no customer email provided, skipping notification");
+      return new Response(JSON.stringify({ message: "Invalid or no email provided" }), {
         status: 200,
         headers: { "Content-Type": "application/json", ...corsHeaders },
       });
@@ -76,8 +154,14 @@ const handler = async (req: Request): Promise<Response> => {
     const statusConfig = statusMessages[status] || {
       subject: "Order Update",
       heading: "Your order has been updated",
-      message: `Your order status is now: ${status}`,
+      message: `Your order status is now: ${escapeHtml(status)}`,
     };
+
+    // Escape all user-provided content before embedding in HTML
+    const safeCustomerName = escapeHtml(customer_name || 'Customer');
+    const safeOrderNumber = escapeHtml(order_number);
+    const safeStatus = escapeHtml(status);
+    const safeTotal = total.toLocaleString();
 
     const emailHtml = `
       <!DOCTYPE html>
@@ -85,7 +169,7 @@ const handler = async (req: Request): Promise<Response> => {
         <head>
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>${statusConfig.subject}</title>
+          <title>${escapeHtml(statusConfig.subject)}</title>
         </head>
         <body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f5f5f5;">
           <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #f5f5f5;">
@@ -99,22 +183,22 @@ const handler = async (req: Request): Promise<Response> => {
                   </tr>
                   <tr>
                     <td style="padding: 40px;">
-                      <h2 style="margin: 0 0 20px; color: #333333; font-size: 24px; font-weight: 600;">${statusConfig.heading}</h2>
-                      <p style="margin: 0 0 20px; color: #666666; font-size: 16px; line-height: 1.6;">Hi ${customer_name},</p>
-                      <p style="margin: 0 0 30px; color: #666666; font-size: 16px; line-height: 1.6;">${statusConfig.message}</p>
+                      <h2 style="margin: 0 0 20px; color: #333333; font-size: 24px; font-weight: 600;">${escapeHtml(statusConfig.heading)}</h2>
+                      <p style="margin: 0 0 20px; color: #666666; font-size: 16px; line-height: 1.6;">Hi ${safeCustomerName},</p>
+                      <p style="margin: 0 0 30px; color: #666666; font-size: 16px; line-height: 1.6;">${escapeHtml(statusConfig.message)}</p>
                       <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #faf7f5; border-radius: 8px;">
                         <tr>
                           <td style="padding: 20px;">
-                            <p style="margin: 0 0 10px; color: #333333; font-size: 14px;"><strong>Order Number:</strong> ${order_number}</p>
-                            <p style="margin: 0 0 10px; color: #333333; font-size: 14px;"><strong>Status:</strong> <span style="color: #8B4513; font-weight: 600; text-transform: capitalize;">${status}</span></p>
-                            <p style="margin: 0; color: #333333; font-size: 14px;"><strong>Total:</strong> KSh ${total.toLocaleString()}</p>
+                            <p style="margin: 0 0 10px; color: #333333; font-size: 14px;"><strong>Order Number:</strong> ${safeOrderNumber}</p>
+                            <p style="margin: 0 0 10px; color: #333333; font-size: 14px;"><strong>Status:</strong> <span style="color: #8B4513; font-weight: 600; text-transform: capitalize;">${safeStatus}</span></p>
+                            <p style="margin: 0; color: #333333; font-size: 14px;"><strong>Total:</strong> KSh ${safeTotal}</p>
                           </td>
                         </tr>
                       </table>
                       <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin-top: 30px;">
                         <tr>
                           <td style="text-align: center;">
-                            <p style="margin: 0; color: #666666; font-size: 14px;">Track your order using order number: <strong>${order_number}</strong></p>
+                            <p style="margin: 0; color: #666666; font-size: 14px;">Track your order using order number: <strong>${safeOrderNumber}</strong></p>
                           </td>
                         </tr>
                       </table>
@@ -143,7 +227,7 @@ const handler = async (req: Request): Promise<Response> => {
       body: JSON.stringify({
         from: "Rimsy Collections <onboarding@resend.dev>",
         to: [customer_email],
-        subject: `${statusConfig.subject} - Order ${order_number}`,
+        subject: `${statusConfig.subject} - Order ${safeOrderNumber}`,
         html: emailHtml,
       }),
     });
