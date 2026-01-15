@@ -23,16 +23,9 @@ const AdminControls = () => {
 
   if (loading) return null;
 
+  // Don't show anything to non-logged-in visitors - admin access is via /admin URL only
   if (!user) {
-    return (
-      <Button
-        onClick={() => navigate('/admin')}
-        className="fixed bottom-6 left-6 z-40 rounded-full w-14 h-14 p-0 shadow-lg"
-        variant="outline"
-      >
-        <LogIn className="w-5 h-5" />
-      </Button>
-    );
+    return null;
   }
 
   if (!isAdmin) {
