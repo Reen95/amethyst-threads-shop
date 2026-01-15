@@ -1,26 +1,18 @@
 import heroModel2 from '@/assets/hero-model-2.jpg';
-
 const About = () => {
   const aboutImage = heroModel2;
-
-  return (
-    <section id="about" className="py-16 md:py-24 bg-lavender-dark">
+  return <section id="about" className="py-16 md:py-24 bg-lavender-dark">
       <div className="container mx-auto px-4">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           {/* Image */}
           <div className="relative order-2 lg:order-1">
             <div className="relative max-w-md mx-auto">
               <div className="relative">
-                <img
-                  src={aboutImage}
-                  alt="About Reen's Crochet"
-                  className="w-full rounded-3xl shadow-card aspect-square object-cover"
-                  loading="lazy"
-                />
+                <img src={aboutImage} alt="About Reen's Crochet" className="w-full rounded-3xl shadow-card aspect-square object-cover" loading="lazy" />
               </div>
 
               <div className="absolute -bottom-6 -right-6 bg-card p-6 rounded-2xl shadow-hover">
-                <p className="font-display text-4xl font-bold text-primary">5+</p>
+                <p className="font-display text-4xl font-bold text-primary">3+</p>
                 <p className="text-muted-foreground text-sm">Years of Crafting</p>
               </div>
             </div>
@@ -35,7 +27,7 @@ const About = () => {
               Crafted With Passion &amp; Purpose
             </h2>
             <p className="text-muted-foreground text-lg mb-6">
-              Welcome to Reen&apos;s Crochet! I&apos;m Reen, and I&apos;ve been creating beautiful handmade crochet pieces for over 5 years. What started as a hobby has grown into a passion for crafting unique, high-quality items.
+              Welcome to Reen's Crochet! I'm Reen, and I've been creating beautiful handmade crochet pieces for over 3 years. What started as a hobby has grown into a passion for crafting unique, high-quality items.
             </p>
             <p className="text-muted-foreground text-lg mb-8">
               Each piece is made with love, attention to detail, and premium quality yarn. I specialize in creating trendy tops, dresses, bags, and accessories that make you stand out.
@@ -83,8 +75,6 @@ const About = () => {
           </div>
         </div>
       </div>
-    </section>
-  );
+    </section>;
 };
-
 export default About;

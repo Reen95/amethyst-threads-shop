@@ -33,7 +33,7 @@ const Hero = () => {
               animationDelay: '0.2s'
             }}>
                 <div className="relative w-full rounded-3xl shadow-card aspect-[4/3] overflow-hidden">
-                  <img src={heroModel1} alt="Beautiful crochet fashion" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="eager" />
+                  <img alt="Beautiful crochet fashion" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="eager" src="/lovable-uploads/4583c96e-be93-4198-bfb4-7716b30b9b0c.jpg" />
                 </div>
               </div>
 
@@ -42,7 +42,7 @@ const Hero = () => {
               animationDelay: '0.4s'
             }}>
                 <div className="relative w-full rounded-2xl shadow-hover aspect-[3/4] border-4 border-card overflow-hidden">
-                  <img src={heroModel2} alt="Handcrafted crochet detail" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
+                  <img alt="Handcrafted crochet detail" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" src="/lovable-uploads/74087e7d-da22-4748-bd92-87fc6134351b.jpg" />
                 </div>
               </div>
 
