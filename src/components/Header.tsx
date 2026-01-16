@@ -10,7 +10,7 @@ const Header = () => {
     totalItems
   } = useCart();
   return <>
-      <header className="fixed top-0 left-0 right-0 z-50 bg-card/80 backdrop-blur-md border-b border-border">
+      <header className="fixed top-0 left-0 right-0 z-50 backdrop-blur-md border-b border-border bg-lavender-dark">
         <div className="container mx-auto px-4 py-4 bg-lavender-dark">
           <div className="flex items-center justify-between">
             {/* Logo */}
