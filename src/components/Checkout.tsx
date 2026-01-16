@@ -49,8 +49,28 @@ const Checkout = ({ isOpen, onClose, onBack }: CheckoutProps) => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.name || !formData.phone || !formData.address) {
+    const name = formData.name.trim();
+    const phone = formData.phone.trim().replace(/\s+/g, ' ');
+    const email = formData.email.trim();
+    const address = formData.address.trim();
+    const notes = formData.notes.trim();
+
+    if (!name || !phone || !address) {
       toast.error('Please fill in all required fields');
+      return;
+    }
+
+    // Match backend policy limits (RLS WITH CHECK)
+    if (name.length > 100) {
+      toast.error('Name is too long (max 100 characters)');
+      return;
+    }
+    if (phone.length > 20) {
+      toast.error('Phone number is too long (max 20 characters)');
+      return;
+    }
+    if (address.length > 500) {
+      toast.error('Delivery address is too long (max 500 characters)');
       return;
     }
 
@@ -59,14 +79,19 @@ const Checkout = ({ isOpen, onClose, onBack }: CheckoutProps) => {
       toast.error('Invalid order total');
       return;
     }
-    
+
     if (deliveryFee < 0 || !Number.isFinite(deliveryFee)) {
       toast.error('Invalid delivery fee');
       return;
     }
-    
+
     if (grandTotal <= 0 || grandTotal > 10000000) {
       toast.error('Invalid order total');
+      return;
+    }
+
+    if (items.length === 0 || items.length > 100) {
+      toast.error('Too many items in cart');
       return;
     }
 
@@ -85,16 +110,16 @@ const Checkout = ({ isOpen, onClose, onBack }: CheckoutProps) => {
         .from('orders')
         .insert([{
           order_number: 'TEMP', // Will be overwritten by database trigger
-          customer_name: formData.name,
-          customer_phone: formData.phone,
-          customer_email: formData.email || null,
-          delivery_address: formData.address,
+          customer_name: name,
+          customer_phone: phone,
+          customer_email: email || null,
+          delivery_address: address,
           delivery_area: formData.area,
-          items: JSON.parse(JSON.stringify(orderItems)),
+          items: orderItems,
           subtotal: totalPrice,
           delivery_fee: deliveryFee,
           total: grandTotal,
-          notes: formData.notes || null,
+          notes: notes || null,
         }])
         .select('order_number')
         .single();
@@ -118,15 +143,15 @@ const Checkout = ({ isOpen, onClose, onBack }: CheckoutProps) => {
 
       const whatsappMessage = encodeURIComponent(
         `New Order: ${data.order_number}\n\n` +
-        `Customer: ${formData.name}\n` +
-        `Phone: ${formData.phone}\n` +
-        `Delivery to: ${formData.address}, ${formData.area}\n\n` +
+        `Customer: ${name}\n` +
+        `Phone: ${phone}\n` +
+        `Delivery to: ${address}, ${formData.area}\n\n` +
         `Items:\n${itemsList}\n\n` +
         `Subtotal: KSH ${totalPrice.toLocaleString()}\n` +
         `Delivery: KSH ${deliveryFee.toLocaleString()}\n` +
         `Total: KSH ${grandTotal.toLocaleString()}\n\n` +
         (firstImageUrl ? `Preview: ${firstImageUrl}\n\n` : '') +
-        (formData.notes ? `Notes: ${formData.notes}` : '')
+        (notes ? `Notes: ${notes}` : '')
       );
 
       window.open(`https://wa.me/254705818258?text=${whatsappMessage}`, '_blank');
@@ -135,7 +160,12 @@ const Checkout = ({ isOpen, onClose, onBack }: CheckoutProps) => {
       toast.success('Order placed successfully!');
     } catch (error: any) {
       console.error('Order error:', error);
-      toast.error(error.message || 'Failed to place order');
+      const msg = String(error?.message || '');
+      if (msg.toLowerCase().includes('row-level security') || msg.toLowerCase().includes('row level security')) {
+        toast.error('Some details are invalid (check name/phone/address length) — please adjust and try again.');
+      } else {
+        toast.error(msg || 'Failed to place order');
+      }
     } finally {
       setLoading(false);
     }
