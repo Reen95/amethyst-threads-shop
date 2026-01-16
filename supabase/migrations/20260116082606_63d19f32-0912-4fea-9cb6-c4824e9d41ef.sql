@@ -1,8 +1,8 @@
 -- Drop the overly restrictive INSERT policy and create a simpler one
-DROP POLICY IF EXISTS "Anyone can create order" ON public.order;
+DROP POLICY IF EXISTS "Anyone can create orders" ON public.orders;
 
--- Create a simpler policy that allows anyone to insert order with basic validation
-CREATE POLICY "Anyone can create order" ON public.order
+-- Create a simpler policy that allows anyone to insert orders with basic validation
+CREATE POLICY "Anyone can create orders" ON public.orders
 FOR INSERT
 WITH CHECK (
   customer_name <> '' AND
