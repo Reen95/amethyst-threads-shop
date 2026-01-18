@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X, ArrowLeft, Loader2, CheckCircle } from 'lucide-react';
+import { X, ArrowLeft, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
 import { useCart, CartItem } from '@/context/CartContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,12 +13,20 @@ interface CheckoutProps {
   onBack: () => void;
 }
 
+interface FieldErrors {
+  name?: string;
+  phone?: string;
+  address?: string;
+  general?: string;
+}
+
 const Checkout = ({ isOpen, onClose, onBack }: CheckoutProps) => {
   const { items, totalPrice, clearCart } = useCart();
   const [loading, setLoading] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [orderNumber, setOrderNumber] = useState('');
   const [deliveryFee, setDeliveryFee] = useState(200);
+  const [errors, setErrors] = useState<FieldErrors>({});
   
   const [formData, setFormData] = useState({
     name: '',
@@ -48,6 +56,7 @@ const Checkout = ({ isOpen, onClose, onBack }: CheckoutProps) => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrors({});
     
     const name = formData.name.trim();
     const phoneRaw = formData.phone.trim();
@@ -58,43 +67,50 @@ const Checkout = ({ isOpen, onClose, onBack }: CheckoutProps) => {
     const address = formData.address.trim();
     const notes = formData.notes.trim();
 
-    if (!name || !phone || !address) {
-      toast.error('Please fill in all required fields');
-      return;
+    const newErrors: FieldErrors = {};
+
+    // Required field checks
+    if (!name) {
+      newErrors.name = 'Full name is required';
+    } else if (name.length > 100) {
+      newErrors.name = 'Name is too long (max 100 characters)';
     }
 
-    // Match backend policy limits (RLS WITH CHECK)
-    if (name.length > 100) {
-      toast.error('Name is too long (max 100 characters)');
-      return;
+    if (!phone) {
+      newErrors.phone = 'Phone number is required';
+    } else if (phone.length > 20) {
+      newErrors.phone = 'Phone number is too long (max 20 characters)';
+    } else if (!/^\+?\d{7,}$/.test(phone)) {
+      newErrors.phone = 'Enter a valid phone number';
     }
-    if (phone.length > 20) {
-      toast.error('Phone number is too long (max 20 characters)');
-      return;
-    }
-    if (address.length > 500) {
-      toast.error('Delivery address is too long (max 500 characters)');
-      return;
+
+    if (!address) {
+      newErrors.address = 'Delivery address is required';
+    } else if (address.length > 500) {
+      newErrors.address = 'Address is too long (max 500 characters)';
     }
 
     // Validate numeric values
     if (totalPrice <= 0 || !Number.isFinite(totalPrice)) {
-      toast.error('Invalid order total');
-      return;
+      newErrors.general = 'Your cart appears empty or invalid';
     }
 
     if (deliveryFee < 0 || !Number.isFinite(deliveryFee)) {
-      toast.error('Invalid delivery fee');
-      return;
+      newErrors.general = 'Invalid delivery fee';
     }
 
     if (grandTotal <= 0 || grandTotal > 10000000) {
-      toast.error('Invalid order total');
-      return;
+      newErrors.general = 'Invalid order total';
     }
 
-    if (items.length === 0 || items.length > 100) {
-      toast.error('Too many items in cart');
+    if (items.length === 0) {
+      newErrors.general = 'Your cart is empty';
+    } else if (items.length > 100) {
+      newErrors.general = 'Too many items in cart (max 100)';
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
       return;
     }
 
@@ -164,12 +180,11 @@ const Checkout = ({ isOpen, onClose, onBack }: CheckoutProps) => {
     } catch (error: any) {
       console.error('Order error:', error);
       const msg = String(error?.message || '');
-      const details = String(error?.details || '');
 
       if (msg.toLowerCase().includes('row-level security') || msg.toLowerCase().includes('row level security')) {
-        toast.error('Order blocked by validation. Please re-check name/phone/address and try again.');
+        setErrors({ general: 'Order validation failed. Please check your details and try again.' });
       } else {
-        toast.error(details || msg || 'Failed to place order');
+        setErrors({ general: msg || 'Failed to place order. Please try again.' });
       }
     } finally {
       setLoading(false);
@@ -179,6 +194,7 @@ const Checkout = ({ isOpen, onClose, onBack }: CheckoutProps) => {
   const handleClose = () => {
     setOrderPlaced(false);
     setOrderNumber('');
+    setErrors({});
     setFormData({ name: '', phone: '', email: '', address: '', area: 'Nairobi', notes: '' });
     onClose();
   };
@@ -255,22 +271,44 @@ const Checkout = ({ isOpen, onClose, onBack }: CheckoutProps) => {
                 </div>
               </div>
 
+              {/* Error Panel */}
+              {Object.keys(errors).length > 0 && (
+                <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-4 flex gap-3">
+                  <AlertCircle className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
+                  <div className="space-y-1 text-sm">
+                    <p className="font-semibold text-destructive">Please fix the following:</p>
+                    <ul className="list-disc list-inside text-destructive/90 space-y-0.5">
+                      {errors.name && <li>{errors.name}</li>}
+                      {errors.phone && <li>{errors.phone}</li>}
+                      {errors.address && <li>{errors.address}</li>}
+                      {errors.general && <li>{errors.general}</li>}
+                    </ul>
+                  </div>
+                </div>
+              )}
+
               {/* Customer Details */}
               <div className="space-y-4">
                 <h3 className="font-semibold text-foreground">Your Details</h3>
-                <Input
-                  placeholder="Full Name *"
-                  value={formData.name}
-                  onChange={e => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                  required
-                />
-                <Input
-                  placeholder="Phone Number *"
-                  type="tel"
-                  value={formData.phone}
-                  onChange={e => setFormData(prev => ({ ...prev, phone: e.target.value }))}
-                  required
-                />
+                <div>
+                  <Input
+                    placeholder="Full Name *"
+                    value={formData.name}
+                    onChange={e => { setFormData(prev => ({ ...prev, name: e.target.value })); setErrors(prev => ({ ...prev, name: undefined })); }}
+                    className={errors.name ? 'border-destructive focus-visible:ring-destructive' : ''}
+                    required
+                  />
+                </div>
+                <div>
+                  <Input
+                    placeholder="Phone Number *"
+                    type="tel"
+                    value={formData.phone}
+                    onChange={e => { setFormData(prev => ({ ...prev, phone: e.target.value })); setErrors(prev => ({ ...prev, phone: undefined })); }}
+                    className={errors.phone ? 'border-destructive focus-visible:ring-destructive' : ''}
+                    required
+                  />
+                </div>
                 <Input
                   placeholder="Email (optional)"
                   type="email"
@@ -296,7 +334,8 @@ const Checkout = ({ isOpen, onClose, onBack }: CheckoutProps) => {
                 <Textarea
                   placeholder="Delivery Address *"
                   value={formData.address}
-                  onChange={e => setFormData(prev => ({ ...prev, address: e.target.value }))}
+                  onChange={e => { setFormData(prev => ({ ...prev, address: e.target.value })); setErrors(prev => ({ ...prev, address: undefined })); }}
+                  className={errors.address ? 'border-destructive focus-visible:ring-destructive' : ''}
                   required
                   rows={3}
                 />
