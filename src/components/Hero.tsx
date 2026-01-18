@@ -33,7 +33,7 @@ const Hero = () => {
               animationDelay: '0.2s'
             }}>
                 <div className="relative w-full rounded-3xl shadow-card aspect-[4/3] overflow-hidden">
-                  <img alt="Beautiful crochet fashion" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="eager" src="/lovable-uploads/4583c96e-be93-4198-bfb4-7716b30b9b0c.jpg" />
+                  <img alt="Beautiful crochet fashion" className="w-full h-full transition-transform duration-500 group-hover:scale-105 rounded-none border-0 object-contain" loading="eager" src="/lovable-uploads/6ad8b995-497d-4fc1-9038-15b0b3682116.jpg" />
                 </div>
               </div>
 
@@ -47,7 +47,7 @@ const Hero = () => {
               </div>
 
               {/* Decorative Elements */}
-              <div className="absolute -top-6 -left-6 w-24 h-24 bg-primary/20 rounded-full blur-2xl animate-pulse-soft" />
+              <div className="absolute -top-6 -left-6 w-24 h-24 bg-primary/20 rounded-full blur-2xl animate-pulse-soft mx-0" />
               <div className="absolute -bottom-6 -right-6 w-32 h-32 bg-accent/20 rounded-full blur-2xl animate-pulse-soft" style={{
               animationDelay: '1s'
             }} />
