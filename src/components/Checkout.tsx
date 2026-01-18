@@ -50,7 +50,10 @@ const Checkout = ({ isOpen, onClose, onBack }: CheckoutProps) => {
     e.preventDefault();
     
     const name = formData.name.trim();
-    const phone = formData.phone.trim().replace(/\s+/g, ' ');
+    const phoneRaw = formData.phone.trim();
+    // Normalize phone to avoid backend validation failures caused by spaces/dashes/etc.
+    // Keeps digits and an optional leading "+".
+    const phone = phoneRaw.replace(/(?!^)\+|[^\d+]/g, '');
     const email = formData.email.trim();
     const address = formData.address.trim();
     const notes = formData.notes.trim();
@@ -161,10 +164,12 @@ const Checkout = ({ isOpen, onClose, onBack }: CheckoutProps) => {
     } catch (error: any) {
       console.error('Order error:', error);
       const msg = String(error?.message || '');
+      const details = String(error?.details || '');
+
       if (msg.toLowerCase().includes('row-level security') || msg.toLowerCase().includes('row level security')) {
-        toast.error('Some details are invalid (check name/phone/address length) — please adjust and try again.');
+        toast.error('Order blocked by validation. Please re-check name/phone/address and try again.');
       } else {
-        toast.error(msg || 'Failed to place order');
+        toast.error(details || msg || 'Failed to place order');
       }
     } finally {
       setLoading(false);
