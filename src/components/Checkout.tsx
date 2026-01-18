@@ -116,7 +116,7 @@ const Checkout = ({ isOpen, onClose, onBack }: CheckoutProps) => {
 
     setLoading(true);
     try {
-      // Create order in database
+      // Create order in backend (avoids client RLS/returning issues)
       const orderItems = items.map((item: CartItem) => ({
         id: item.id,
         name: item.name,
@@ -125,25 +125,25 @@ const Checkout = ({ isOpen, onClose, onBack }: CheckoutProps) => {
         image: item.image,
       }));
 
-      const { data, error } = await supabase
-        .from('orders')
-        .insert([{
-          order_number: 'TEMP', // Will be overwritten by database trigger
+      const { data, error } = await supabase.functions.invoke('create-order', {
+        body: {
           customer_name: name,
           customer_phone: phone,
           customer_email: email || null,
           delivery_address: address,
           delivery_area: formData.area,
+          notes: notes || null,
           items: orderItems,
           subtotal: totalPrice,
           delivery_fee: deliveryFee,
           total: grandTotal,
-          notes: notes || null,
-        }])
-        .select('order_number')
-        .single();
+        },
+      });
 
       if (error) throw error;
+
+      setOrderNumber(String((data as any)?.order_number || ''));
+      setOrderPlaced(true);
 
       setOrderNumber(data.order_number);
       setOrderPlaced(true);
@@ -179,13 +179,24 @@ const Checkout = ({ isOpen, onClose, onBack }: CheckoutProps) => {
       toast.success('Order placed successfully!');
     } catch (error: any) {
       console.error('Order error:', error);
-      const msg = String(error?.message || '');
 
-      if (msg.toLowerCase().includes('row-level security') || msg.toLowerCase().includes('row level security')) {
-        setErrors({ general: 'Order validation failed. Please check your details and try again.' });
-      } else {
-        setErrors({ general: msg || 'Failed to place order. Please try again.' });
+      // Edge function errors may come back in different shapes
+      const message =
+        String(error?.message || error?.error_description || '') ||
+        String((error as any)?.error || '');
+
+      const serverFieldErrors = (error as any)?.context?.fieldErrors || (error as any)?.fieldErrors;
+      if (serverFieldErrors && typeof serverFieldErrors === 'object') {
+        setErrors({
+          name: serverFieldErrors.name,
+          phone: serverFieldErrors.phone,
+          address: serverFieldErrors.address,
+          general: serverFieldErrors.total || serverFieldErrors.items || serverFieldErrors.subtotal || serverFieldErrors.delivery_fee,
+        });
+        return;
       }
+
+      setErrors({ general: message || 'Failed to place order. Please try again.' });
     } finally {
       setLoading(false);
     }
