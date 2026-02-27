@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { X, Image as ImageIcon, Loader2, RefreshCw, CheckCircle2 } from 'lucide-react';
+import { X, Image as ImageIcon, Loader2, RefreshCw, CheckCircle2, Trash2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -223,6 +223,28 @@ const CustomUploadsManager = ({ isOpen, onClose }: CustomUploadsManagerProps) =>
                     ))}
                   </div>
                 </div>
+
+                {/* Delete Upload */}
+                <Button
+                  variant="destructive"
+                  className="w-full"
+                  onClick={async () => {
+                    if (!confirm('Delete this upload? This cannot be undone.')) return;
+                    try {
+                      const { error } = await supabase.from('custom_uploads').delete().eq('id', selected.id);
+                      if (error) throw error;
+                      setRows(prev => prev.filter(r => r.id !== selected.id));
+                      setSelected(null);
+                      toast.success('Upload deleted');
+                    } catch (e: any) {
+                      console.error(e);
+                      toast.error('Failed to delete upload');
+                    }
+                  }}
+                >
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Delete Upload
+                </Button>
               </div>
             </div>
           )}
