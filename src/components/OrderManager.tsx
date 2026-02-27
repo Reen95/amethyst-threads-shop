@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { X, Package, Clock, CheckCircle, Truck, MapPin, Phone, Mail, Loader2, RefreshCw } from 'lucide-react';
+import { X, Package, Clock, CheckCircle, Truck, MapPin, Phone, Mail, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -339,7 +339,7 @@ const OrderManager = ({ isOpen, onClose }: OrderManagerProps) => {
                   </div>
                 </div>
 
-                {/* WhatsApp Contact */}
+              {/* WhatsApp Contact */}
                 <Button
                   onClick={() => {
                     const message = encodeURIComponent(
@@ -352,6 +352,28 @@ const OrderManager = ({ isOpen, onClose }: OrderManagerProps) => {
                 >
                   <Phone className="w-4 h-4 mr-2" />
                   Contact via WhatsApp
+                </Button>
+
+                {/* Delete Order */}
+                <Button
+                  variant="destructive"
+                  className="w-full"
+                  onClick={async () => {
+                    if (!confirm(`Delete order ${selectedOrder.order_number}? This cannot be undone.`)) return;
+                    try {
+                      const { error } = await supabase.from('orders').delete().eq('id', selectedOrder.id);
+                      if (error) throw error;
+                      setOrders(prev => prev.filter(o => o.id !== selectedOrder.id));
+                      setSelectedOrder(null);
+                      toast.success('Order deleted');
+                    } catch (e: any) {
+                      console.error(e);
+                      toast.error('Failed to delete order');
+                    }
+                  }}
+                >
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Delete Order
                 </Button>
               </div>
             </div>
