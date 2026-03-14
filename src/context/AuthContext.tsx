@@ -23,11 +23,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const checkAdminStatus = async (userId: string) => {
     try {
       const { data, error } = await supabase.rpc('is_admin', { _user_id: userId });
-      if (error) {
-        console.error('Error checking admin status:', error);
-        return false;
+
+      if (!error) {
+        return Boolean(data);
       }
-      return data || false;
+
+      console.error('Error checking admin status via RPC:', error);
+
+      // Fallback: direct lookup (still protected by RLS)
+      const { data: adminRow, error: fallbackError } = await supabase
+        .from('admin_users')
+        .select('user_id')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (fallbackError && fallbackError.code !== 'PGRST116') {
+        console.error('Error checking admin status via fallback query:', fallbackError);
+      }
+
+      return Boolean(adminRow);
     } catch (err) {
       console.error('Error in checkAdminStatus:', err);
       return false;
@@ -35,37 +49,41 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   useEffect(() => {
-    // Set up auth state listener FIRST
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      
-      if (session?.user) {
-        // Use setTimeout to avoid potential race conditions
-        setTimeout(async () => {
-          const adminStatus = await checkAdminStatus(session.user.id);
-          setIsAdmin(adminStatus);
-          setLoading(false);
-        }, 0);
-      } else {
+    let isMounted = true;
+
+    const syncAuthState = async (currentSession: Session | null) => {
+      if (!isMounted) return;
+
+      setSession(currentSession);
+      setUser(currentSession?.user ?? null);
+
+      if (!currentSession?.user) {
         setIsAdmin(false);
         setLoading(false);
+        return;
       }
-    });
 
-    // THEN get initial session
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      
-      if (session?.user) {
-        const adminStatus = await checkAdminStatus(session.user.id);
-        setIsAdmin(adminStatus);
-      }
+      const adminStatus = await checkAdminStatus(currentSession.user.id);
+      if (!isMounted) return;
+
+      setIsAdmin(adminStatus);
       setLoading(false);
+    };
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      // Ignore transient null sessions except explicit sign-out
+      if (!nextSession && event !== 'SIGNED_OUT') return;
+      void syncAuthState(nextSession);
     });
 
-    return () => subscription.unsubscribe();
+    void supabase.auth.getSession().then(({ data: { session } }) => {
+      void syncAuthState(session);
+    });
+
+    return () => {
+      isMounted = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const signIn = async (email: string, password: string) => {
