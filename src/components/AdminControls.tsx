@@ -23,18 +23,8 @@ const AdminControls = () => {
 
   if (loading) return null;
 
-  // Show quick admin login access when signed out
   if (!user) {
-    return (
-      <Button
-        onClick={() => navigate('/admin')}
-        className="fixed bottom-6 left-6 z-40 rounded-full w-12 h-12 p-0 shadow-lg"
-        variant="outline"
-        title="Admin login"
-      >
-        <LogIn className="w-5 h-5" />
-      </Button>
-    );
+    return null;
   }
 
   if (!isAdmin) {
