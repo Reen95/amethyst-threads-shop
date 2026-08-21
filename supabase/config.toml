@@ -2,3 +2,6 @@ project_id = "uhwojbvrcluupezxolzu"
 
 [functions.send-order-status-email]
 verify_jwt = true
+
+[functions.custom-upload-links]
+verify_jwt = false
