@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Upload, X, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -7,17 +7,23 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 
 type UploadedImage = {
-  fileName: string;
-  publicUrl: string;
+  path: string;
+  previewUrl: string;
 };
 
 const ImageUpload = () => {
   const [uploading, setUploading] = useState(false);
+  const [sending, setSending] = useState(false);
   const [uploaded, setUploaded] = useState<UploadedImage[]>([]);
   const [form, setForm] = useState({ name: '', phone: '', note: '' });
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const previewUrl = useMemo(() => uploaded[0]?.publicUrl, [uploaded]);
+  useEffect(() => {
+    return () => {
+      uploaded.forEach((u) => URL.revokeObjectURL(u.previewUrl));
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const uploadFiles = async (files: FileList) => {
     setUploading(true);
@@ -30,7 +36,7 @@ const ImageUpload = () => {
           continue;
         }
 
-        const ext = file.name.split('.').pop() || 'jpg';
+        const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
         const fileName = `${Date.now()}-${Math.random().toString(16).slice(2)}.${ext}`;
         const path = `custom/${fileName}`;
 
@@ -40,8 +46,7 @@ const ImageUpload = () => {
 
         if (uploadError) throw uploadError;
 
-        const { data } = supabase.storage.from('custom_uploads').getPublicUrl(path);
-        next.push({ fileName, publicUrl: data.publicUrl });
+        next.push({ path, previewUrl: URL.createObjectURL(file) });
       }
 
       if (next.length === 0) {
@@ -61,7 +66,11 @@ const ImageUpload = () => {
   };
 
   const removeImage = (index: number) => {
-    setUploaded((prev) => prev.filter((_, i) => i !== index));
+    setUploaded((prev) => {
+      const target = prev[index];
+      if (target) URL.revokeObjectURL(target.previewUrl);
+      return prev.filter((_, i) => i !== index);
+    });
     toast.info('Image removed');
   };
 
@@ -71,17 +80,20 @@ const ImageUpload = () => {
       return;
     }
 
+    setSending(true);
     try {
-      // Save a record so you (admin) can see it later
-      const { error } = await supabase.from('custom_uploads').insert({
-        customer_name: form.name || null,
-        customer_phone: form.phone || null,
-        note: form.note || null,
-        image_urls: uploaded.map((u) => u.publicUrl),
-        status: 'new',
+      const { data, error } = await supabase.functions.invoke('custom-upload-links', {
+        body: {
+          paths: uploaded.map((u) => u.path),
+          customer_name: form.name || null,
+          customer_phone: form.phone || null,
+          note: form.note || null,
+        },
       });
 
       if (error) throw error;
+
+      const links: string[] = data?.urls || [];
 
       const msg = encodeURIComponent(
         `Hi! I want a custom crochet order.\n\n` +
@@ -89,17 +101,20 @@ const ImageUpload = () => {
           (form.phone ? `Phone: ${form.phone}\n` : '') +
           (form.note ? `Note: ${form.note}\n\n` : '\n') +
           `Inspiration images (tap to preview):\n` +
-          uploaded.map((u) => u.publicUrl).join('\n')
+          links.join('\n')
       );
 
       window.open(`https://wa.me/254705818258?text=${msg}`, '_blank');
       toast.success('Opening WhatsApp…');
 
       setForm({ name: '', phone: '', note: '' });
+      uploaded.forEach((u) => URL.revokeObjectURL(u.previewUrl));
       setUploaded([]);
     } catch (e: any) {
       console.error(e);
       toast.error(e.message || 'Failed to send');
+    } finally {
+      setSending(false);
     }
   };
 
@@ -117,7 +132,7 @@ const ImageUpload = () => {
             Upload photos of designs you love, Pinterest inspiration, or your own sketches.
           </p>
           <p className="text-sm text-muted-foreground max-w-xl mx-auto">
-            Tip: when you click “Chat on WhatsApp”, your images are included as links — WhatsApp shows a small preview photo.
+            Tip: when you click “Chat on WhatsApp”, your images are included as private secure links only you and the shop can open.
           </p>
         </div>
 
@@ -185,9 +200,9 @@ const ImageUpload = () => {
               </h3>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                 {uploaded.map((u, index) => (
-                  <div key={u.fileName} className="relative group">
+                  <div key={u.path} className="relative group">
                     <img
-                      src={u.publicUrl}
+                      src={u.previewUrl}
                       alt={`Uploaded ${index + 1}`}
                       className="w-full aspect-square object-cover rounded-xl shadow-card"
                       loading="lazy"
@@ -208,13 +223,12 @@ const ImageUpload = () => {
 
               {/* Send to WhatsApp */}
               <div className="mt-6 text-center space-y-2">
-                {previewUrl && (
-                  <p className="text-xs text-muted-foreground">
-                    WhatsApp preview link: <span className="break-all">{previewUrl}</span>
-                  </p>
-                )}
-                <Button onClick={handleSend} className="px-8 py-6 text-base" disabled={uploading}>
-                  Chat on WhatsApp
+                <Button
+                  onClick={handleSend}
+                  className="px-8 py-6 text-base"
+                  disabled={uploading || sending}
+                >
+                  {sending ? 'Preparing…' : 'Chat on WhatsApp'}
                 </Button>
               </div>
             </div>
