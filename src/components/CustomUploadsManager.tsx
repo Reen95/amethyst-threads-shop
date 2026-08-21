@@ -212,7 +212,7 @@ const CustomUploadsManager = ({ isOpen, onClose }: CustomUploadsManagerProps) =>
                 <div className="bg-secondary/30 rounded-xl p-4">
                   <h3 className="font-semibold text-foreground mb-3">Images</h3>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    {(selected.image_urls || []).map((url, idx) => (
+                    {viewUrls.filter(Boolean).map((url, idx) => (
                       <a
                         key={idx}
                         href={url}
