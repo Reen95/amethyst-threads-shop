@@ -26,6 +26,36 @@ const CustomUploadsManager = ({ isOpen, onClose }: CustomUploadsManagerProps) =>
   const [rows, setRows] = useState<CustomUploadRow[]>([]);
   const [selected, setSelected] = useState<CustomUploadRow | null>(null);
   const [updating, setUpdating] = useState(false);
+  const [viewUrls, setViewUrls] = useState<string[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const resolve = async () => {
+      if (!selected) {
+        setViewUrls([]);
+        return;
+      }
+      const entries = selected.image_urls || [];
+      const paths = entries.filter((e) => !e.startsWith('http'));
+      let signedMap: Record<string, string> = {};
+      if (paths.length > 0) {
+        const { data } = await supabase.storage
+          .from('custom_uploads')
+          .createSignedUrls(paths, 60 * 60);
+        (data || []).forEach((d) => {
+          if (d.path && d.signedUrl) signedMap[d.path] = d.signedUrl;
+        });
+      }
+      if (!cancelled) {
+        setViewUrls(entries.map((e) => (e.startsWith('http') ? e : signedMap[e] || '')));
+      }
+    };
+    resolve();
+    return () => {
+      cancelled = true;
+    };
+  }, [selected]);
+
 
   const fetchRows = async () => {
     setLoading(true);
@@ -182,7 +212,7 @@ const CustomUploadsManager = ({ isOpen, onClose }: CustomUploadsManagerProps) =>
                 <div className="bg-secondary/30 rounded-xl p-4">
                   <h3 className="font-semibold text-foreground mb-3">Images</h3>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    {(selected.image_urls || []).map((url, idx) => (
+                    {viewUrls.filter(Boolean).map((url, idx) => (
                       <a
                         key={idx}
                         href={url}
