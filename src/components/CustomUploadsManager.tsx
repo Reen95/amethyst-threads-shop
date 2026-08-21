@@ -26,6 +26,36 @@ const CustomUploadsManager = ({ isOpen, onClose }: CustomUploadsManagerProps) =>
   const [rows, setRows] = useState<CustomUploadRow[]>([]);
   const [selected, setSelected] = useState<CustomUploadRow | null>(null);
   const [updating, setUpdating] = useState(false);
+  const [viewUrls, setViewUrls] = useState<string[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const resolve = async () => {
+      if (!selected) {
+        setViewUrls([]);
+        return;
+      }
+      const entries = selected.image_urls || [];
+      const paths = entries.filter((e) => !e.startsWith('http'));
+      let signedMap: Record<string, string> = {};
+      if (paths.length > 0) {
+        const { data } = await supabase.storage
+          .from('custom_uploads')
+          .createSignedUrls(paths, 60 * 60);
+        (data || []).forEach((d) => {
+          if (d.path && d.signedUrl) signedMap[d.path] = d.signedUrl;
+        });
+      }
+      if (!cancelled) {
+        setViewUrls(entries.map((e) => (e.startsWith('http') ? e : signedMap[e] || '')));
+      }
+    };
+    resolve();
+    return () => {
+      cancelled = true;
+    };
+  }, [selected]);
+
 
   const fetchRows = async () => {
     setLoading(true);
