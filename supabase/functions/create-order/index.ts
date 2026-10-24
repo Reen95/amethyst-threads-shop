@@ -6,25 +6,29 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-type OrderItem = {
+// Server-side source of truth: delivery fees are never taken from the client.
+const DELIVERY_FEES: Record<string, number> = {
+  "Nairobi": 200,
+  "Mombasa": 400,
+  "Kisumu": 400,
+  "Nakuru": 350,
+  "Eldoret": 400,
+  "Other": 500,
+};
+
+const MAX_QTY_PER_ITEM = 1000;
+
+type CartItemInput = {
+  id?: unknown;
+  quantity?: unknown;
+};
+
+type ValidatedItem = {
   id: string;
   name: string;
   price: number;
   quantity: number;
   image?: string;
-};
-
-type CreateOrderPayload = {
-  customer_name: string;
-  customer_phone: string;
-  customer_email?: string | null;
-  delivery_address: string;
-  delivery_area?: string | null;
-  notes?: string | null;
-  subtotal: number;
-  delivery_fee: number;
-  total: number;
-  items: OrderItem[];
 };
 
 function json(status: number, body: unknown) {
@@ -55,20 +59,24 @@ const handler = async (req: Request): Promise<Response> => {
 
     const supabase = createClient(supabaseUrl, serviceRoleKey);
 
-    const payload = (await req.json()) as CreateOrderPayload;
+    const payload = await req.json();
 
-    const name = (payload.customer_name ?? "").trim();
-    const phone = normalizePhone(payload.customer_phone ?? "");
-    const email = (payload.customer_email ?? "").trim();
-    const address = (payload.delivery_address ?? "").trim();
-    const area = (payload.delivery_area ?? null) as string | null;
-    const notes = (payload.notes ?? "").trim();
+    const name = String(payload.customer_name ?? "").trim();
+    const phone = normalizePhone(String(payload.customer_phone ?? ""));
+    const email = String(payload.customer_email ?? "").trim();
+    const address = String(payload.delivery_address ?? "").trim();
+    const notes = String(payload.notes ?? "").trim();
 
-    const subtotal = Number(payload.subtotal);
-    const deliveryFee = Number(payload.delivery_fee);
-    const total = Number(payload.total);
+    // Delivery area must be one of the known areas; the fee is derived server-side.
+    const area = String(payload.delivery_area ?? "").trim();
+    if (!(area in DELIVERY_FEES) || area.length > 50) {
+      return json(400, { error: "Validation failed", fieldErrors: { delivery_area: "Choose a valid delivery area" } });
+    }
 
-    const items = Array.isArray(payload.items) ? payload.items : [];
+    const rawItems = Array.isArray(payload.items) ? payload.items : [];
+    if (rawItems.length === 0 || rawItems.length > 100) {
+      return json(400, { error: "Validation failed", fieldErrors: { items: "Your cart is empty or too large" } });
+    }
 
     const fieldErrors: Record<string, string> = {};
 
@@ -82,14 +90,60 @@ const handler = async (req: Request): Promise<Response> => {
     if (!address) fieldErrors.address = "Delivery address is required";
     else if (address.length > 500) fieldErrors.address = "Address is too long (max 500 characters)";
 
-    if (!Number.isFinite(subtotal) || subtotal < 0) fieldErrors.subtotal = "Invalid subtotal";
-    if (!Number.isFinite(deliveryFee) || deliveryFee < 0) fieldErrors.delivery_fee = "Invalid delivery fee";
-    if (!Number.isFinite(total) || total <= 0 || total > 10000000) fieldErrors.total = "Invalid order total";
-
-    if (items.length === 0) fieldErrors.items = "Cart is empty";
-
     if (Object.keys(fieldErrors).length > 0) {
       return json(400, { error: "Validation failed", fieldErrors });
+    }
+
+    // Re-price the order from the products table. Client-supplied prices,
+    // subtotals and totals are ignored entirely.
+    const ids = [...new Set(rawItems.map((i: CartItemInput) => String(i?.id ?? "")).filter(Boolean))];
+    if (ids.length === 0) {
+      return json(400, { error: "Validation failed", fieldErrors: { items: "Cart items are invalid" } });
+    }
+
+    const { data: products, error: productsError } = await supabase
+      .from("products")
+      .select("id, name, price, image")
+      .in("id", ids);
+
+    if (productsError) {
+      console.error("create-order products lookup error", productsError);
+      return json(500, { error: "Failed to create order" });
+    }
+
+    const byId = new Map<string, { name: string; price: number; image?: string }>();
+    for (const p of products ?? []) {
+      byId.set(p.id, { name: p.name, price: Number(p.price), image: p.image ?? undefined });
+    }
+
+    const validatedItems: ValidatedItem[] = [];
+    for (const raw of rawItems) {
+      const id = String(raw?.id ?? "");
+      const product = byId.get(id);
+      if (!product) {
+        return json(400, { error: "Validation failed", fieldErrors: { items: "One of the items is no longer available. Please refresh your cart." } });
+      }
+
+      const qty = Number(raw?.quantity);
+      if (!Number.isInteger(qty) || qty < 1 || qty > MAX_QTY_PER_ITEM) {
+        return json(400, { error: "Validation failed", fieldErrors: { items: "Invalid item quantity" } });
+      }
+
+      validatedItems.push({
+        id,
+        name: product.name,
+        price: product.price,
+        quantity: qty,
+        image: product.image,
+      });
+    }
+
+    const subtotal = validatedItems.reduce((sum, i) => sum + i.price * i.quantity, 0);
+    const deliveryFee = DELIVERY_FEES[area];
+    const total = subtotal + deliveryFee;
+
+    if (!Number.isFinite(subtotal) || subtotal <= 0 || total > 10000000) {
+      return json(400, { error: "Validation failed", fieldErrors: { total: "Invalid order total" } });
     }
 
     const { data, error } = await supabase
@@ -102,7 +156,7 @@ const handler = async (req: Request): Promise<Response> => {
           customer_email: email || null,
           delivery_address: address,
           delivery_area: area,
-          items,
+          items: validatedItems,
           subtotal,
           delivery_fee: deliveryFee,
           total,
