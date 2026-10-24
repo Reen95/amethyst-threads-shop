@@ -1,20 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { Upload, X, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 
-type UploadedImage = {
-  path: string;
+type StagedImage = {
+  file: File;
   previewUrl: string;
 };
+
+const MAX_FILES = 10;
+const MAX_FILE_MB = 8;
 
 const ImageUpload = () => {
   const [uploading, setUploading] = useState(false);
   const [sending, setSending] = useState(false);
-  const [uploaded, setUploaded] = useState<UploadedImage[]>([]);
+  const [uploaded, setUploaded] = useState<StagedImage[]>([]);
   const [form, setForm] = useState({ name: '', phone: '', note: '' });
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -25,44 +27,33 @@ const ImageUpload = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const uploadFiles = async (files: FileList) => {
-    setUploading(true);
-    try {
-      const next: UploadedImage[] = [];
+  const stageFiles = (files: FileList) => {
+    const incoming: StagedImage[] = [];
 
-      for (const file of Array.from(files)) {
-        if (!file.type.startsWith('image/')) {
-          toast.error('Please select only image files');
-          continue;
-        }
-
-        const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
-        const fileName = `${Date.now()}-${Math.random().toString(16).slice(2)}.${ext}`;
-        const path = `custom/${fileName}`;
-
-        const { error: uploadError } = await supabase.storage
-          .from('custom_uploads')
-          .upload(path, file, { upsert: false });
-
-        if (uploadError) throw uploadError;
-
-        next.push({ path, previewUrl: URL.createObjectURL(file) });
+    for (const file of Array.from(files)) {
+      if (!file.type.startsWith('image/')) {
+        toast.error('Please select only image files');
+        continue;
       }
-
-      if (next.length === 0) {
-        toast.error('No images uploaded');
-        return;
+      if (file.size > MAX_FILE_MB * 1024 * 1024) {
+        toast.error(`"${file.name}" is larger than ${MAX_FILE_MB} MB`);
+        continue;
       }
-
-      setUploaded((prev) => [...prev, ...next]);
-      toast.success('Image(s) uploaded!');
-    } catch (e: any) {
-      console.error('Upload error:', e);
-      toast.error(e.message || 'Failed to upload images');
-    } finally {
-      setUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
+      incoming.push({ file, previewUrl: URL.createObjectURL(file) });
     }
+
+    if (incoming.length === 0) return;
+
+    setUploaded((prev) => {
+      const combined = [...prev, ...incoming];
+      if (combined.length > MAX_FILES) {
+        toast.error(`You can upload at most ${MAX_FILES} images`);
+        const allowed = combined.slice(0, MAX_FILES);
+        combined.slice(MAX_FILES).forEach((u) => URL.revokeObjectURL(u.previewUrl));
+        return allowed;
+      }
+      return combined;
+    });
   };
 
   const removeImage = (index: number) => {
@@ -82,16 +73,29 @@ const ImageUpload = () => {
 
     setSending(true);
     try {
-      const { data, error } = await supabase.functions.invoke('custom-upload-links', {
-        body: {
-          paths: uploaded.map((u) => u.path),
-          customer_name: form.name || null,
-          customer_phone: form.phone || null,
-          note: form.note || null,
+      const formData = new FormData();
+      uploaded.forEach((u) => formData.append('images', u.file, u.file.name));
+      if (form.name.trim()) formData.append('customer_name', form.name.trim());
+      if (form.phone.trim()) formData.append('customer_phone', form.phone.trim());
+      if (form.note.trim()) formData.append('note', form.note.trim());
+
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
+      const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
+
+      const res = await fetch(`${supabaseUrl}/functions/v1/custom-upload-links`, {
+        method: 'POST',
+        headers: {
+          apikey: publishableKey,
+          Authorization: `Bearer ${publishableKey}`,
         },
+        body: formData,
       });
 
-      if (error) throw error;
+      const data = await res.json().catch(() => null);
+
+      if (!res.ok) {
+        throw new Error(data?.error || 'Failed to send');
+      }
 
       const links: string[] = data?.urls || [];
 
@@ -169,7 +173,10 @@ const ImageUpload = () => {
               type="file"
               accept="image/*"
               multiple
-              onChange={(e) => e.target.files && uploadFiles(e.target.files)}
+              onChange={(e) => {
+                if (e.target.files) stageFiles(e.target.files);
+                if (fileInputRef.current) fileInputRef.current.value = '';
+              }}
               className="hidden"
             />
             <div className="flex flex-col items-center gap-4 bg-lavender">
@@ -182,10 +189,10 @@ const ImageUpload = () => {
               </div>
               <div>
                 <p className="font-semibold text-foreground text-lg">
-                  {uploading ? 'Uploading…' : 'Click to upload images'}
+                  Click to upload images
                 </p>
                 <p className="text-muted-foreground text-sm mt-1">
-                  Supports: JPG, PNG, GIF, WEBP
+                  Supports: JPG, PNG, GIF, WEBP (up to {MAX_FILE_MB} MB each, max {MAX_FILES} images)
                 </p>
               </div>
             </div>
@@ -200,7 +207,7 @@ const ImageUpload = () => {
               </h3>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                 {uploaded.map((u, index) => (
-                  <div key={u.path} className="relative group">
+                  <div key={u.previewUrl} className="relative group">
                     <img
                       src={u.previewUrl}
                       alt={`Uploaded ${index + 1}`}
@@ -226,7 +233,7 @@ const ImageUpload = () => {
                 <Button
                   onClick={handleSend}
                   className="px-8 py-6 text-base"
-                  disabled={uploading || sending}
+                  disabled={sending}
                 >
                   {sending ? 'Preparing…' : 'Chat on WhatsApp'}
                 </Button>
