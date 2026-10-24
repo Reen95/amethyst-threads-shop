@@ -7,72 +7,100 @@ const corsHeaders = {
 };
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
+const MAX_FILES = 10;
+const MAX_FILE_BYTES = 8 * 1024 * 1024; // 8 MB per image
+
+const ALLOWED_TYPES: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/gif": "gif",
+  "image/webp": "webp",
+};
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const json = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+
+  if (req.method !== "POST") {
+    return json(405, { error: "Method not allowed" });
+  }
+
   try {
-    const body = await req.json();
-    const paths: unknown = body?.paths;
-    const customerName: unknown = body?.customer_name ?? null;
-    const customerPhone: unknown = body?.customer_phone ?? null;
-    const note: unknown = body?.note ?? null;
+    // Files are received directly (multipart form data). Callers never supply
+    // storage paths, so no one can mint signed links for files they did not upload.
+    let form: FormData;
+    try {
+      form = await req.formData();
+    } catch {
+      return json(400, { error: "Invalid request" });
+    }
+    const rawFiles = form.getAll("images").filter((f): f is File => f instanceof File);
 
-    if (!Array.isArray(paths) || paths.length === 0 || paths.length > 10) {
-      return new Response(JSON.stringify({ error: "Invalid request" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    if (rawFiles.length === 0 || rawFiles.length > MAX_FILES) {
+      return json(400, { error: "Please attach between 1 and 10 images" });
     }
 
-    const safePaths: string[] = [];
-    for (const p of paths) {
-      if (typeof p !== "string") continue;
-      if (!/^custom\/[A-Za-z0-9._-]{5,120}\.(jpg|jpeg|png|gif|webp)$/i.test(p)) {
-        return new Response(JSON.stringify({ error: "Invalid file path" }), {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+    for (const f of rawFiles) {
+      if (!ALLOWED_TYPES[f.type]) {
+        return json(400, { error: "Only JPG, PNG, GIF or WEBP images are allowed" });
       }
-      safePaths.push(p);
+      if (f.size <= 0 || f.size > MAX_FILE_BYTES) {
+        return json(400, { error: "Each image must be smaller than 8 MB" });
+      }
     }
 
-    const clean = (v: unknown, max: number) =>
-      typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null;
+    const clean = (v: FormDataEntryValue | null, max: number): string | null => {
+      if (typeof v !== "string" || !v.trim()) return null;
+      return v.trim().slice(0, max);
+    };
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
+    const paths: string[] = [];
+    for (const file of rawFiles) {
+      const ext = ALLOWED_TYPES[file.type];
+      const path = `custom/${Date.now()}-${crypto.randomUUID().slice(0, 12)}.${ext}`;
+      const bytes = new Uint8Array(await file.arrayBuffer());
+
+      const { error: uploadError } = await supabase.storage
+        .from("custom_uploads")
+        .upload(path, bytes, { contentType: file.type, upsert: false });
+
+      if (uploadError) throw uploadError;
+      paths.push(path);
+    }
+
     const { data: signed, error: signError } = await supabase.storage
       .from("custom_uploads")
-      .createSignedUrls(safePaths, ONE_YEAR);
+      .createSignedUrls(paths, ONE_YEAR);
 
     if (signError) throw signError;
 
     const urls = (signed || []).map((s) => s.signedUrl).filter(Boolean) as string[];
 
     const { error: insertError } = await supabase.from("custom_uploads").insert({
-      customer_name: clean(customerName, 100),
-      customer_phone: clean(customerPhone, 20),
-      note: clean(note, 1000),
-      image_urls: safePaths,
+      customer_name: clean(form.get("customer_name"), 100),
+      customer_phone: clean(form.get("customer_phone"), 20),
+      note: clean(form.get("note"), 1000),
+      image_urls: paths,
       status: "new",
     });
 
     if (insertError) throw insertError;
 
-    return new Response(JSON.stringify({ urls }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return json(200, { urls });
   } catch (e) {
     console.error("custom-upload-links error:", e);
-    return new Response(JSON.stringify({ error: "Could not process upload" }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return json(500, { error: "Could not process upload" });
   }
 });

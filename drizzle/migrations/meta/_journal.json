@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1792847277747,
+      "tag": "0000_restrict_custom_uploads_writes",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792847335721,
+      "tag": "0001_scope_public_reads_to_main_row",
+      "breakpoints": true
+    }
+  ]
+}
