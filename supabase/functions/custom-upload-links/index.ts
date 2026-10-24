@@ -35,7 +35,12 @@ Deno.serve(async (req) => {
   try {
     // Files are received directly (multipart form data). Callers never supply
     // storage paths, so no one can mint signed links for files they did not upload.
-    const form = await req.formData();
+    let form: FormData;
+    try {
+      form = await req.formData();
+    } catch {
+      return json(400, { error: "Invalid request" });
+    }
     const rawFiles = form.getAll("images").filter((f): f is File => f instanceof File);
 
     if (rawFiles.length === 0 || rawFiles.length > MAX_FILES) {
